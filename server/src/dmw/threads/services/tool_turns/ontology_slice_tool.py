@@ -30,11 +30,12 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
+    from dmw.kernel.ids import ProjectId
     from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 
 
 async def ontology_slice_outputs(
-    content: ContentModule, request: ToolTurnRequestedPayload
+    content: ContentModule, request: ToolTurnRequestedPayload, *, project_id: ProjectId
 ) -> dict[str, ToolValue]:
     version = CollectionVersionRef.parse(request.versions_used.content_version)
     inputs = {name: value.value for name, value in request.run.inputs.items()}
@@ -46,7 +47,9 @@ async def ontology_slice_outputs(
     slice_request = SliceRequest(
         units=tuple(unit for unit in units if unit.text.strip()),
         annotations=await _annotations(content, inputs.get(ANNOTATIONS_INPUT)),
-        similar_examples=await _examples(content, version, inputs.get(EXAMPLES_INPUT)),
+        similar_examples=await _examples(
+            content, version, inputs.get(EXAMPLES_INPUT), project_id=project_id
+        ),
     )
     triggers = await content.term_alignments.trigger_properties(version)
     entry = await content.ontology.select_slice(version, slice_request, triggers)
@@ -90,17 +93,31 @@ async def _annotations(content: ContentModule, value: JsonValue) -> tuple[Annota
 
 
 async def _examples(
-    content: ContentModule, version: CollectionVersionRef, value: JsonValue
+    content: ContentModule,
+    version: CollectionVersionRef,
+    value: JsonValue,
+    *,
+    project_id: ProjectId,
 ) -> tuple[ExampleEvidence, ...]:
+    """The terms each hit's example uses, one entry per hit, so a repeated one counts each
+    time; its version is read once, as one of the project's (`ProjectReads.item`)."""
+    reads = content.reads_for(project_id)
+    uses: dict[str, frozenset[str] | None] = {}
     evidence: list[ExampleEvidence] = []
     for hit in _objects(value):
         reference = hit.get("ref")
         if not isinstance(reference, str):
             continue
-        opened = await content.project_content.open_item(VersionRef.parse(reference))
-        if isinstance(opened, FewShotExampleVersion):
-            used = await content.ontology.terms_in(version, opened.content.output_turtle)
-            evidence.append(ExampleEvidence(reference=reference, terms=frozenset(used)))
+        if reference not in uses:
+            opened = await reads.item(VersionRef.parse(reference))
+            uses[reference] = (
+                frozenset(await content.ontology.terms_in(version, opened.content.output_turtle))
+                if isinstance(opened, FewShotExampleVersion)
+                else None
+            )
+        used = uses[reference]
+        if used is not None:
+            evidence.append(ExampleEvidence(reference=reference, terms=used))
     return tuple(evidence)
 
 

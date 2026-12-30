@@ -7,8 +7,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from dmw.content.public.process import ANNOTATION_SET_SCHEMA
-from dmw.content.public.project import FewShotExampleVersion, ProjectItemKind
+from dmw.content.public.corpus import DocumentVersion
+from dmw.content.public.process import ANNOTATION_SET_SCHEMA, ArtifactContent
+from dmw.content.public.project import FewShotExampleVersion, ProcessItemVersion
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentRef, VersionRef
 from dmw.threads.frozen_scopes.models import (
@@ -22,6 +23,8 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.corpus import RecordSet
+    from dmw.content.public.services import ProjectReads
+    from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import CollectionVersionRef
     from dmw.threads.frozen_scopes.manifests import ManifestBuilder
 
@@ -31,13 +34,16 @@ async def freeze_record_units(  # noqa: PLR0913 - the content, the set, then the
     manifest: ManifestBuilder,
     table: str,
     *,
+    project_id: ProjectId,
     record_kind: str,
     corpus_version: CollectionVersionRef,
     items: Sequence[str],
     subject: VersionRef | None,
 ) -> DerivedRecordsScope:
     """Add one `record` unit per document the subject and `items` read to `table`, and say
-    which item reads which; with no complete set, add none and say so."""
+    which item reads which; with no complete set, add none and say so. Each of `items` is
+    read as one of the project's (`ProjectReads.item_or_document`)."""
+    reads = content.reads_for(project_id)
     record_set = await content.corpora.derived_records.complete_set(corpus_version, record_kind)
     in_version = {
         reference.item_id: reference
@@ -47,7 +53,7 @@ async def freeze_record_units(  # noqa: PLR0913 - the content, the set, then the
     candidates: list[RecordedCandidate] = []
     left_out: list[LeftOutCandidate] = []
     for item in dict.fromkeys(items):
-        document = await item_document(content, item)
+        document = await item_document(reads, item)
         current = in_version.get(document.item_id) if document is not None else None
         if document is None:
             left_out.append(LeftOutCandidate(item=item, reason="no_document"))
@@ -80,27 +86,23 @@ async def record_text(content: ContentModule, scope: DerivedRecordsScope, docume
     return record.text()
 
 
-async def item_document(content: ContentModule, item: str) -> VersionRef | None:
+async def item_document(reads: ProjectReads, item: str) -> VersionRef | None:
     """The document version an item comes from: a segment's document, a document itself, a
     few-shot example's source or an annotation set's document; `None` if it names none."""
     if "#" in item:
         return SegmentRef.parse(item).document
-    reference = VersionRef.parse(item)
-    try:
-        opened = await content.project_content.open_item(reference)
-    except DmwError as error:
-        if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
-            raise
-        return (await content.corpora.open_document(reference)).reference
+    opened = await reads.item_or_document(VersionRef.parse(item))
+    if isinstance(opened, DocumentVersion):
+        return opened.reference
     if isinstance(opened, FewShotExampleVersion):
         source = opened.content.source
         if source is None:
             return None
         return SegmentRef.parse(source).document if "#" in source else VersionRef.parse(source)
-    if opened.kind is ProjectItemKind.ARTIFACT:
-        artifact = await content.process_items.open_artifact(reference)
+    artifact = opened.content if isinstance(opened, ProcessItemVersion) else None
+    if isinstance(artifact, ArtifactContent) and artifact.schema_name == ANNOTATION_SET_SCHEMA:
         document = artifact.content.get("document") if isinstance(artifact.content, dict) else None
-        if artifact.schema_name == ANNOTATION_SET_SCHEMA and isinstance(document, str):
+        if isinstance(document, str):
             return VersionRef.parse(document)
     return None
 

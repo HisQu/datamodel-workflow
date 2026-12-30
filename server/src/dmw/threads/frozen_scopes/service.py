@@ -218,6 +218,8 @@ class SourceInputs:
         items: Sequence[str],
         subject: VersionRef | None,
         bindings: ThreadBindings,
+        *,
+        project_id: ProjectId,
     ) -> tuple[FrozenScope, tuple[str, ...]]:
         """The records of `record_kind` the subject's document and `items` read, from the
         complete set of the bound corpus version, frozen as one `record` unit per document
@@ -234,6 +236,7 @@ class SourceInputs:
                 self._content,
                 manifest,
                 table,
+                project_id=project_id,
                 record_kind=record_kind,
                 corpus_version=corpus_version,
                 items=items,

@@ -17,13 +17,18 @@ from dmw.content.public.corpus import (
     PublishOutcome,
     RecordIdentity,
 )
+from dmw.content.public.project import CreateItem, ProjectItemKind
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ProjectId, ThreadId, UserId
+from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads.frozen_scopes.manifests import ManifestBuilder
 from dmw.threads.frozen_scopes.records import freeze_record_units
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
+from tests.content.fictional_definitions import new_reference
+from tests.content.process.test_project_libraries import merged
+from tests.content.project.library_shelf import example, watch_opened
+from tests.content.project.test_item_reads import _miss, _refusal
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Iterable
@@ -34,14 +39,15 @@ if TYPE_CHECKING:
     from dmw.threads.frozen_scopes.models import DerivedRecordsScope
 
 ACTOR: Final = UserId.generate()
+PROJECT: Final = ProjectId.generate()
 KIND: Final = "corpus-vectors/1"
 IDENTITY: Final = RecordIdentity(kind=KIND, identity={"encoder": "fictional", "table": "t@1"})
 PUBLISHER: Final = ThreadEntryRef(thread_id=ThreadId.generate(), entry_number=7)
 
 
-async def _register(content: ContentModule) -> CollectionVersionRef:
+async def _register(content: ContentModule, project: ProjectId = PROJECT) -> CollectionVersionRef:
     corpus = await content.corpora.create_corpus(
-        project_id=ProjectId.generate(),
+        project_id=project,
         name="Fictional register",
         segmentation=REGISTER_SEGMENTATION,
         actor=ACTOR,
@@ -166,6 +172,7 @@ async def _frozen(
             content,
             manifest,
             table,
+            project_id=PROJECT,
             record_kind=KIND,
             corpus_version=version,
             items=items,
@@ -222,6 +229,44 @@ async def test_a_complete_set_freezes_the_entry_and_each_candidate_document_once
     expected = DerivedRecord(document=second, data=str(second).encode()).text()
     assert set(units) == {str(first), str(second), str(third)}
     assert units[str(second)] == sha256_digest(expected.encode())
+
+
+@pytest.mark.asyncio
+async def test_a_candidate_is_read_as_one_of_the_runs_project(
+    content_module: ContentModule, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: process-governance.md, "Reference scope" (M-3): a candidate names an item or a
+    document of the Run's project. Another project's and one nothing has are refused alike,
+    unopened; the project's own document of another corpus is left out, as before."""
+    version = await _register(content_module)
+    first, second, _ = await _documents(content_module, version)
+    elsewhere = (await _documents(content_module, await _register(content_module)))[0]
+
+    async def example_of(project: ProjectId) -> VersionRef:
+        made = await merged(
+            content_module, project, [CreateItem(example("Example", "Petition", str(second)))]
+        )
+        return VersionRef.parse(new_reference(made, ProjectItemKind.FEW_SHOT_EXAMPLE, "Example"))
+
+    own, stranger = await example_of(PROJECT), ProjectId.generate()
+    theirs = (await _documents(content_module, await _register(content_module, stranger)))[0]
+    nowhere = VersionRef.parse(f"{ItemId.generate()}@{'1' * 40}")
+    outside = (await example_of(stranger), theirs, nowhere)
+    opened = watch_opened(monkeypatch)
+
+    for reference in outside:
+        reading = _frozen(content_module, tmp_path, version, [str(reference)], first)
+        assert await _refusal(reading) == _miss(reference)
+    assert opened == []
+
+    scope, _ = await _frozen(
+        content_module, tmp_path, version, [str(own), str(elsewhere), f"{theirs}#head"], first
+    )
+    assert [(c.item, c.document) for c in scope.candidates] == [(str(own), str(second))]
+    assert [(left.item, left.reason) for left in scope.left_out] == [
+        (str(elsewhere), "not_in_corpus"),
+        (f"{theirs}#head", "not_in_corpus"),
+    ]
 
 
 @pytest.mark.asyncio

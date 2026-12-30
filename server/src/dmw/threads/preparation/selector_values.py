@@ -168,13 +168,15 @@ class SelectorValueReader:
             case _:
                 raise DmwError(ErrorCode.DEFINITION_INVALID, "This selector renders no value.")
 
-    async def records(
+    async def records(  # noqa: PLR0913 - what is read, then for whom
         self,
         selector: DerivedRecordsSelector,
         bindings: ThreadBindings,
         subject: Subject | None,
         items: JsonValue,
         use: ToolInputUse | None,
+        *,
+        project_id: ProjectId,
     ) -> RenderedValue:
         """The derived records the subject's document and the items of `items` read,
         frozen by reference (`derived_records@1`). `items` is the step's input
@@ -188,6 +190,7 @@ class SelectorValueReader:
             references,
             subject.document_reference if subject is not None else None,
             bindings,
+            project_id=project_id,
         )
         return RenderedValue(ValueKind.TEXT_UNITS, frozen.model_dump(mode="json"), read)
 

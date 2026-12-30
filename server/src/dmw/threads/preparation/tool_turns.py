@@ -423,7 +423,9 @@ class ToolTurnBuilder:
         for name, selector in sorted(records.items()):
             named = inputs.get(selector.documents_of)
             value, use = (named.value.value, named.use) if named is not None else (None, None)
-            rendered = await self._values.records(selector, view.bindings, subject, value, use)
+            rendered = await self._values.records(
+                selector, view.bindings, subject, value, use, project_id=plan.project_id
+            )
             inputs[name] = _Input(
                 value=tool_value(rendered.kind, rendered.value),
                 use=ToolInputUse(

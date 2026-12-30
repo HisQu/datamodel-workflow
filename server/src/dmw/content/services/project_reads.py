@@ -22,6 +22,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
 
+    from dmw.content.domain.documents import DocumentVersion
     from dmw.content.domain.project_items import (
         ChangeSetView,
         CheckRun,
@@ -58,6 +59,18 @@ class ProjectReads:
         await self._content.collection_versions.require_in_project(self._project_id, reference)
         with _one_miss(reference):
             return await self._content.project_content.open_item(reference)
+
+    async def item_or_document(self, reference: VersionRef) -> ProjectItemVersion | DocumentVersion:
+        """An exact version of an item, as `item` opens it, or of a document of one of the
+        project's corpora: for a value whose references may name either."""
+        await self._content.collection_versions.require_in_project(self._project_id, reference)
+        with _one_miss(reference):
+            try:
+                return await self._content.project_content.open_item(reference)
+            except DmwError as error:
+                if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+                    raise
+            return await self._content.corpora.open_document(reference)
 
     async def picked_items(
         self, references: Iterable[VersionRef], at: CollectionVersionRef
