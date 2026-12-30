@@ -17,6 +17,7 @@ from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.runner import run_skips
 from dmw.threads.domain.saved_picks import offers_a_save
+from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import (
     StepOutputPayload,
     ToolCallPayload,
@@ -358,7 +359,8 @@ class ThreadReads:
     ) -> dict[ThreadEntryRef, str]:
         """The Workflow version each entry's Run followed at that entry, whatever it follows now.
         An entry is left out when it is on no Run of this project the reader reads, or when its
-        Run followed no Workflow there."""
+        Run followed no Workflow there. A turn's entry names the Workflow only where the turn
+        ran the step version the Workflow has under that key."""
         runs = await self.visibility.readable(
             {(project_id, entry.thread_id) for entry in entries}, reader
         )
@@ -371,11 +373,29 @@ class ThreadReads:
                 prefix = path[: entry.entry_number]
                 if len(prefix) < entry.entry_number or prefix[-1].number != entry.entry_number:
                     continue
-                outline = await self._context.outlines.path_outline(prefix)
-                view = fold_path(prefix, outline, first_own_number=thread.first_own_number)
-                if view.workflow is not None and view.workflow_active:
+                view = fold_path(prefix, None, first_own_number=thread.first_own_number)
+                if view.workflow and view.workflow_active and await self._ran_its_step(prefix):
                     followed[entry] = view.workflow
         return followed
+
+    async def _ran_its_step(self, path: Sequence[ThreadEntry]) -> bool:
+        """Whether the last entry is of no turn, or its turn ran the step version the Workflow
+        has under that key; not where the Workflow no longer resolves."""
+        asks = TurnRequestedPayload | ToolTurnRequestedPayload
+        asked = {e.payload.turn_id: e.payload for e in path if isinstance(e.payload, asks)}
+        last = path[-1].payload
+        turn = last.turn_id if isinstance(last, asks) else _turn_of(path[-1])
+        if turn is None:
+            return True
+        try:
+            outline = await self._context.outlines.path_outline(path)
+        except DmwError as error:
+            if error.code is not ErrorCode.DEFINITION_INVALID:
+                raise
+            return False
+        ran = asked.get(turn)
+        step = outline.step(ran.step_key) if outline and ran and ran.step_key else None
+        return step is not None and ran is not None and ran.step == str(step.step)
 
     async def html_pages(
         self, project_id: ProjectId, filters: HtmlPageFilter, *, reader: UserId, limit: int

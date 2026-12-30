@@ -12136,7 +12136,7 @@
       },
       "ItemMadeByBody": {
         "additionalProperties": false,
-        "description": "Where an artifact version came from: the merged change set that brought it, and\nthe Workflow and Thread its origin names (processes.md P-13).",
+        "description": "Where an artifact version came from: the merged change set that brought it, the\nThread its origin names, and the Workflow that made it (processes.md P-13).",
         "properties": {
           "change_set_id": {"title": "Change Set Id", "type": "string"},
           "origin_entries": {
@@ -12157,7 +12157,7 @@
               {"type": "string"},
               {"type": "null"}
             ],
-            "description": "The Workflow version the Thread followed.",
+            "description": "The Workflow that made it, if certain and readable.",
             "title": "Workflow"
           }
         },

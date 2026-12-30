@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.public.process import AnnotationDestination, OutputPartName
+from dmw.content.public.project import ProjectItemKind
 from dmw.kernel.ids import ItemId, ThreadId, TurnId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads.batches import ChunkState, HumanStepHandling
@@ -24,6 +25,7 @@ from dmw.threads.domain.turn_entries import Annotation, AnnotationSet, StepOutpu
 from dmw.threads.events import ThreadEntryAppended
 from dmw.threads.knowledge_recording.facts import HumanOutput, data_output_at
 from dmw.threads.protocol.turns import TurnKind
+from dmw.threads.public.change_set_origins import producing_entry
 from tests.threads.batch_support import (
     annotate_and_finish,
     chunked,
@@ -375,7 +377,7 @@ async def _review(world: World, thread_id: ThreadId, *, edit: str | None) -> Thr
 @pytest.mark.mongo_integration
 @pytest.mark.asyncio
 @pytest.mark.parametrize("edit", [False, True], ids=["confirmed", "edited"])
-async def test_the_review_answer_is_proposed_with_the_answer_as_origin(
+async def test_the_review_answer_is_proposed_as_origin_and_names_no_maker(
     world: World, *, edit: bool
 ) -> None:
     thread_id = await _annotated_thread(
@@ -408,6 +410,7 @@ async def test_the_review_answer_is_proposed_with_the_answer_as_origin(
     assert [(ref.thread_id, ref.entry_number) for ref in proposal.origin.thread_entries] == [
         (thread_id, answer.number)
     ]
+    assert producing_entry(proposal, ProjectItemKind.ARTIFACT) is None
     content = await _artifact(world, proposal)
     assert isinstance(content, dict)
     marks = [(mark["quote"], mark["label"]) for mark in content["annotations"]]
@@ -426,7 +429,7 @@ async def test_the_review_answer_is_proposed_with_the_answer_as_origin(
     ],
     ids=["skip", "queue", "queue-with-rerun"],
 )
-async def test_a_chunk_groups_reviewed_sets_and_skipped_reviews_alike(
+async def test_a_chunk_groups_reviewed_and_skipped_sets_alike_and_names_no_maker(
     world: World, human_steps: HumanStepHandling, *, rerun: bool
 ) -> None:
     """A batch that skips the review groups the agent's set, origin its output; one that
@@ -481,6 +484,7 @@ async def test_a_chunk_groups_reviewed_sets_and_skipped_reviews_alike(
     (grouped,) = [record for record in listed if record.title.startswith("Fictional batch:")]
     assert grouped.origin is not None
     assert [ref.entry_number for ref in grouped.origin.thread_entries] == [expected]
+    assert producing_entry(grouped, ProjectItemKind.ARTIFACT) is None
     content = await _artifact(world, grouped)
     assert isinstance(content, dict)
     quotes = [mark["quote"] for mark in content["annotations"]]

@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.process.bindings import ModuleKind
+from dmw.content.public.project import ProjectItemKind
 from dmw.kernel.ids import TurnId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import ProblemPayload
@@ -22,6 +23,7 @@ from dmw.threads.domain.tool_turn_entries import (
 )
 from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload, ToolValueOutput
 from dmw.threads.protocol.tool_runs import tool_run_input_digest
+from dmw.threads.public.change_set_origins import producing_entry
 from tests.content.process.test_project_libraries import bindings_artifact, fictional_library
 from tests.support import at, each
 from tests.threads.hub_support import connected
@@ -247,6 +249,7 @@ async def test_a_proposal_appears_in_reviews_and_the_check_step_reports_the_chec
     assert opened.origin is not None
     value_entry = next(n for (part, n) in outputs if part == "guideline")
     assert [ref.entry_number for ref in opened.origin.thread_entries] == [value_entry]
+    assert producing_entry(opened, ProjectItemKind.ARTIFACT) == opened.origin.thread_entries[0]
     view = await world.content.project_change_sets.change_set_view(opened.change_set_id)
     (artifact,) = (item for item in view.diff.items if item.kind.value == "artifact")
     assert artifact.new is not None

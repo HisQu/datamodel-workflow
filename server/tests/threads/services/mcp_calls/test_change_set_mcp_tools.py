@@ -27,11 +27,12 @@ from dmw.content.public.process import (
     StepContent,
     StepUse,
 )
-from dmw.content.public.project import CreateItem, OntologyModuleContent
+from dmw.content.public.project import CreateItem, OntologyModuleContent, ProjectItemKind
 from dmw.content.public.reviews import DiscussionSubject, SubjectKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ChangeSetId, TurnId
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
+from dmw.threads.public.change_set_origins import producing_entry
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolCallRecord
 from tests.content.fictional_definitions import LABELS
 from tests.content.process.test_project_libraries import (
@@ -192,6 +193,9 @@ async def test_follow_on_proposals_keep_the_producing_run_reference(world: World
         assert view.record.origin.thread_entries == (
             ThreadEntryRef(context.loaded.thread.thread_id, context.active.turn.request_entry),
         )
+        (asked,) = view.record.origin.thread_entries
+        assert producing_entry(view.record, ProjectItemKind.ARTIFACT) == asked
+        assert producing_entry(view.record, ProjectItemKind.ONTOLOGY_MODULE) is None
         assert await world.content.review_subjects.find(change_set) is None
 
 

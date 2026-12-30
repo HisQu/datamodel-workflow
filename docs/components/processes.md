@@ -511,7 +511,16 @@ sequenceDiagram
   document: the guideline, the abbreviation table. They are their own Workflows, run in
   their own Threads, and produce reviewed artifacts. The main pipeline reads them through
   selectors. The link back is recorded: the artifact version's change set has an origin
-  entry (R-8), which names the Workflow version that made it.
+  entry (R-8), which names the Workflow version that made it. An item's "made by" names that
+  version as the Run followed it at that entry, only to a person who may read the project that
+  holds the item and the Run (threads.md T-13), and only where it is certain: the change set's
+  one origin entry is of the very turn that made it, a tool step's proposed output or an agent's
+  proposal of an artifact without a retry key; that turn ran the step version the Workflow has
+  under its key; and the change set's first commit, by whoever opened it, wrote the version.
+  Everything else names no Workflow, only the Run its origin cites, if any: so an annotation
+  set, a reply, a step version the Workflow does not have under that key, what a tool or an
+  import read, the entries picked for a saved Workflow, and a version edited or put back in the
+  change set.
 - **Kept up to date** (ADR-0044, 3 Nov; Johannes: "The update all the parts that depend on
   ontology together would make most sense"). Where a project's bindings declare a role
   `maintained` by a tool step whose output is a function of project content alone, that item is

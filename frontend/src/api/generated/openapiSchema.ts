@@ -13670,8 +13670,8 @@ export interface components {
         };
         /**
          * ItemMadeByBody
-         * @description Where an artifact version came from: the merged change set that brought it, and
-         *     the Workflow and Thread its origin names (processes.md P-13).
+         * @description Where an artifact version came from: the merged change set that brought it, the
+         *     Thread its origin names, and the Workflow that made it (processes.md P-13).
          */
         ItemMadeByBody: {
             /** Change Set Id */
@@ -13685,7 +13685,7 @@ export interface components {
             thread: string | null;
             /**
              * Workflow
-             * @description The Workflow version the Thread followed.
+             * @description The Workflow that made it, if certain and readable.
              */
             workflow: string | null;
         };

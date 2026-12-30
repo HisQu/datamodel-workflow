@@ -23,11 +23,14 @@ from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads import SwitchRefusal, TurnKind
 from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import StepProgressState
+from dmw.threads.domain.turn_entries import StepOutputPayload, TurnRequestedPayload
 from dmw.threads.domain.workflow_event_entries import (
     CarriedOutput,
     WorkflowEventKind,
     WorkflowEventPayload,
 )
+from dmw.threads.services.turns.outlines import OutlineReader
+from tests.threads import batch_support
 from tests.threads.batch_support import planned_batch, settle, with_entries
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
@@ -407,3 +410,54 @@ async def test_the_workflow_at_an_entry_is_the_one_followed_there(processes_worl
     assert await entries.delete_one({"_id": f"{thread_id}#{left.number}"})
     asked = [ThreadEntryRef(thread_id, n) for n in (switched.number, left.number, after.number)]
     assert await threads.reads.workflows_at(world.project_id, asked, host) == {asked[0]: reviewing}
+
+
+async def test_a_turn_that_ran_no_step_of_the_workflow_names_none(
+    processes_world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: processes.md, "made by": the Workflow's own step is its work, its request and its
+    output. The same step version run on its own is not, without a key or under another, nor a
+    reply under the step's key. Nobody is named where the Workflow no longer resolves."""
+    world = processes_world
+    threads, workflow_ = world.threads, str(world.workflow)
+
+    async def requested(kind: TurnKind, key: str | None, step: str | None) -> int:
+        entry = await threads.conversation.request_turn(
+            thread_id,
+            turn_kind=kind,
+            step_key=key,
+            step=None if step is None else VersionRef.parse(step),
+            input_entries={},
+            client_key=f"{kind.value}-{key}",
+            actor=world.host,
+        )
+        return entry.number
+
+    async def finished(count: int) -> list[ThreadEntry]:
+        await socket.wait_for("turn.start", count=count)
+        start = batch_support.started_turns(socket)[-1]
+        await batch_support.annotate_and_finish(world, socket, start, place="Nirgendwo")
+        await settle(world, socket)
+        return list((await threads.runner.load(thread_id)).path)
+
+    thread_id = (await _started(world, workflow_, world.bindings.content_version)).thread.thread_id
+    async with connected(world) as socket:
+        await threads.hosting.attach(thread_id, world.connector_id, world.host)
+        path, asks = await finished(1), TurnRequestedPayload
+        ((own, step),) = ((e.number, e.payload.step) for e in path if isinstance(e.payload, asks))
+        others = [await requested(TurnKind.STEP, None, step)]
+        await finished(2)
+        others.append(await requested(TurnKind.STEP, "another", step))
+        path = await finished(3)
+        others.append(await requested(TurnKind.REPLY, "annotate", None))
+    output, *more = (e.number for e in path if isinstance(e.payload, StepOutputPayload))
+    assert len(more) == 2
+    asked = [ThreadEntryRef(thread_id, n) for n in (own, output, *others, *more)]
+    found = await threads.reads.workflows_at(world.project_id, asked, world.host)
+    assert found == {asked[0]: workflow_, asked[1]: workflow_}
+
+    async def unresolved(*_: object, **__: object) -> None:
+        raise DmwError(ErrorCode.DEFINITION_INVALID, "The fictional Workflow does not resolve.")
+
+    monkeypatch.setattr(OutlineReader, "planned", unresolved)
+    assert await threads.reads.workflows_at(world.project_id, asked, world.host) == {}

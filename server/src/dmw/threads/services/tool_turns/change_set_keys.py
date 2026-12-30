@@ -7,22 +7,40 @@ lets a recovery find its own commit; the rest tells a rerun, which is still give
 set at the head before the step's first revision, that the change set's head is the one its
 own earlier revision left (`head_left_by_step`, Sol r1 S1). Module B's record keeps the last
 keyed commit and the head it left, so a write by anyone after it shows.
+
+The key also tells which origins name the entry that made the proposal (`producing_entry`).
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.public.project import ProjectItemKind
 from dmw.kernel.digests import sha256_digest
 
 if TYPE_CHECKING:
     from dmw.content.public.versioning import ChangeSetRecord
     from dmw.kernel.ids import ThreadId, TurnId
+    from dmw.kernel.refs import ThreadEntryRef
 
 MAXIMUM_CLIENT_KEY: Final = 200
 """Module B's bound on a client key (`ProjectChangeSetService.propose`)."""
 _TURN_ROOM: Final = len("@") + 36
 """What a commit key adds to its step's part: `@` and the turn's ID, a UUID."""
+_KEY_OF_AN_OUTPUT: Final = "tool-turn:"
+"""How the key starts whose origin cites the proposed output itself. (Staged edits outside a
+step are keyed so too, but have no origin: such a run reads no entry.)"""
+
+
+def producing_entry(record: ChangeSetRecord, kind: ProjectItemKind) -> ThreadEntryRef | None:
+    """The entry of the very turn that made what the change set first proposed of this item kind,
+    where its origin cites it (processes.md P-13); else `None`: several entries, those a tool
+    read or picked for a Workflow, an annotation set's (it may be a review answer). Without a key,
+    an agent's proposal and a save as Workflow look alike, but a save never makes an artifact."""
+    entries = () if record.origin is None else record.origin.thread_entries
+    key = record.client_key
+    certain = kind is ProjectItemKind.ARTIFACT if key is None else key.startswith(_KEY_OF_AN_OUTPUT)
+    return entries[0] if certain and len(entries) == 1 else None
 
 
 def step_change_set_key(thread_id: ThreadId, step_key: str, output: str) -> str:
