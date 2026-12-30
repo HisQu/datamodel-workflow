@@ -255,8 +255,9 @@ def test_the_last_versions_process_graph_stops_the_load_only_if_it_cannot_be_che
             assert _pins(client, headers, project) == before
             return
         assert outcome["state"] == "installed"
-        latest = {library: _latest(client, headers, library)}
-        _wait_for(lambda: _pins(client, headers, project) == latest or None)
+        # A start may bring the library to its process ontology after the load: its latest then.
+        latest = partial(_latest, client, headers, library)
+        _wait_for(lambda: before != _pins(client, headers, project) == {library: latest()} or None)
         decisions = nested_value(_reviews(api, library)["Version 4"], "decisions")
     assert "Its process checks ran on today's process graph" in str(decisions)
 
