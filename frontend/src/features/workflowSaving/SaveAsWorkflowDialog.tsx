@@ -137,7 +137,13 @@ export default function SaveAsWorkflowDialog({
           />
         ) : null}
         <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
-        <p className="app-text-muted text-sm">{t("workflowSaving.whatIsKept")}</p>
+        <p className="app-text-muted text-sm">
+          {t(
+            state.status === "loaded" && candidates.length === 0
+              ? "refusals.nothing_to_save"
+              : "workflowSaving.whatIsKept",
+          )}
+        </p>
         <ol className="space-y-1">
           {candidates.map((candidate) => {
             const pick = pickOf(candidate);

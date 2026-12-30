@@ -125,3 +125,11 @@ it.each([
   expect(askedLines()).toEqual([null, null, null]);
   expect(document.body.textContent).toMatch(kept);
 });
+
+it("says why nothing can be saved when module C names no entry", async () => {
+  network.mockImplementation(() => Promise.resolve(Response.json({ saved_at: 9, candidates: [] })));
+  await opened();
+
+  expect(rows()).toEqual([]);
+  expect(document.body.textContent).toContain("This Run has no step or reply that can be saved yet.");
+});
