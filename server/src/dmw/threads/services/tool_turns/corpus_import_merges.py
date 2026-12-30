@@ -81,9 +81,7 @@ class CorpusImportMerges:
     async def run(
         self, turn: TurnRecord, request: ToolTurnRequestedPayload
     ) -> dict[str, ToolValue]:
-        found = await authorizing_answer(
-            self._storage, self._log, turn, request, FINDINGS_ANSWER_INPUT
-        )
+        found = await authorizing_answer(self._storage, self._log, turn, request)
         if found is None:
             raise DmwError(
                 ErrorCode.OUTPUT_INVALID,

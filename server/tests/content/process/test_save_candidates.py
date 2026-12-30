@@ -69,11 +69,20 @@ def _person_step(*, answered: bool) -> _Entry:
     return written
 
 
-def _tool_step(log: LogBuilder, _step: str) -> int:
-    turn = TurnId.generate()
-    request = log.appended(built_in_tool_request(turn, step_key="convert", based_on_entry=1))
-    log.appended(tool_turn_finished(turn, request))
-    return request
+def _tool_run(step_key: str | None, outcome: TurnOutcome | None) -> _Entry:
+    """A tool's run that ended with `outcome`, or is still open; of no step without a key."""
+
+    def written(log: LogBuilder, step: str) -> int:
+        turn = TurnId.generate()
+        asked = built_in_tool_request(turn, step_key=step_key, based_on_entry=1)
+        pinned = step if step_key else None
+        request = log.appended(asked.model_copy(update={"step": pinned}))
+        if outcome is not None:
+            ended = tool_turn_finished(turn, request)
+            log.appended(ended.model_copy(update={"outcome": outcome}))
+        return request
+
+    return written
 
 
 _DONE = TurnOutcome.COMPLETED
@@ -99,7 +108,10 @@ _ASKED = "Name the fictional abbey, as {{tag}}."
         (_turn("annotate", None), None),
         (_turn(None, _DONE), None),
         (_person_step(answered=False), None),
-        (_tool_step, None),
+        (_tool_run("convert", _DONE), (PickedKind.STEP_TURN, "convert", "", StepStart.ON_REQUEST)),
+        (_tool_run("convert", TurnOutcome.FAILED), None),
+        (_tool_run("convert", None), None),
+        (_tool_run(None, _DONE), None),
         (lambda log, _step: log.message("A message is no step."), None),
     ],
     ids=[
@@ -113,6 +125,9 @@ _ASKED = "Name the fictional abbey, as {{tag}}."
         "reply-to-no-message",
         "unanswered-person-step",
         "tool-step",
+        "failed-tool-step",
+        "open-tool-step",
+        "tool-run-of-no-step",
         "message",
     ],
 )
@@ -158,6 +173,36 @@ async def _offered_exactly_when_saved(
     if error is not None:
         assert error.value.code is ErrorCode.INVALID_VALUE
     return saved
+
+
+@pytest.mark.asyncio
+async def test_a_tool_step_is_marked_as_one_and_counts_only_once_it_finished_by_the_save(
+    content_module: ContentModule,
+) -> None:
+    """Under the kind a page opened before tool steps were saved knows, so it keeps its rows."""
+    project = ProjectId.generate()
+    step = await _pinned_review_step(content_module, project)
+    log = LogBuilder().started(workflow=False)
+    turn = TurnId.generate()
+    asked = built_in_tool_request(turn, step_key="convert", based_on_entry=1)
+    request = log.appended(asked.model_copy(update={"step": step}))
+    before = log.message("Written while the tool ran.")
+    log.appended(tool_turn_finished(turn, request))
+    saving = _saving(log, project, content_module)
+
+    (listed,) = (await saving.save_offer(log.thread_id)).candidates
+
+    assert (listed.kind.value, listed.tool) == ("step_turn", True)
+    with pytest.raises(DmwError) as refused:
+        await saving.save_as_workflow(
+            log.thread_id,
+            saved_at=before,
+            picks=[WorkflowPick(request, None, StepStart.ON_REQUEST)],
+            name="Fictional process",
+            description="",
+            actor=AUTHOR,
+        )
+    assert refused.value.code is ErrorCode.INVALID_VALUE
 
 
 @pytest.mark.asyncio

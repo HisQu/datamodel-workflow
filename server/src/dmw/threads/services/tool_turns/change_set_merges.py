@@ -70,7 +70,6 @@ class ChangeSetMerges:
             self._log,
             turn,
             request,
-            input_name=MERGED_CHANGE_SET_INPUT,
         )
         answer, author, change_set, change_set_id = (
             reviewed.answer,
@@ -128,20 +127,18 @@ class ReviewedMerge:
     change_set_id: ChangeSetId
 
 
-async def reviewed_merge(  # noqa: PLR0913 - one lookup's facts
+async def reviewed_merge(
     content: ContentModule,
     storage: ThreadsStorage,
     log: ThreadLog,
     turn: TurnRecord,
     request: ToolTurnRequestedPayload,
-    *,
-    input_name: str,
 ) -> ReviewedMerge:
-    """The curator's merge answer the frozen input `input_name` was read from, and its change
+    """The curator's merge answer the tool's frozen input was read from, and its change
     set: `OUTPUT_INVALID` for any other answer, `ILLEGAL_STATE_TRANSITION` when the change set
     is reviewed in another Thread. A fork keeps its parent's answer, but not the authority to
     act on it (D3)."""
-    found = await authorizing_answer(storage, log, turn, request, input_name)
+    found = await authorizing_answer(storage, log, turn, request)
     change_set = None if found is None else found.answer.result
     if (
         found is None
@@ -149,7 +146,11 @@ async def reviewed_merge(  # noqa: PLR0913 - one lookup's facts
         or found.answer.review.decision is not ReviewDecisionKind.MERGE
         or not isinstance(change_set, ChangeSetResult)
     ):
-        raise DmwError(ErrorCode.OUTPUT_INVALID, _NOT_A_MERGE_ANSWER, details={"input": input_name})
+        raise DmwError(
+            ErrorCode.OUTPUT_INVALID,
+            _NOT_A_MERGE_ANSWER,
+            details={"input": MERGED_CHANGE_SET_INPUT},
+        )
     change_set_id = await reviewed_change_set(content, turn.project_id, change_set)
     subject = await content.review_subjects.find(change_set_id)
     if subject is None or not subject.is_step(turn.thread_id, found.request.step_key):

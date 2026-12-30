@@ -123,6 +123,30 @@ def test_match_equivalent_terms_fuses_the_dense_and_lexical_rankings(
         assert recorded_kinds(outputs) == declared_outputs(EQUIVALENT, step_key)
         assert [at(output, "value") for output in outputs.values()] == [made]
     assert at(done, "workflow") == project.library_reference(EQUIVALENT)
+    # Saved as a process schema (reviews.md R-8), each step reads again what it read here.
+    saves = f"/threads/{thread}/workflow-saves"
+    offer = demo.get(f"{saves}/candidates")
+    steps: JsonValue = [
+        {"entry": entry, "key": None, "start": "automatic"}
+        for item in each(offer, "candidates")
+        if isinstance(entry := at(item, "entry"), int)
+    ]
+    saved = demo.post(
+        saves, {"name": "Match terms again", "saved_at": offer["saved_at"], "steps": steps}
+    )
+    (made_of,) = (i for i in each(saved, "change_set", "items") if at(i, "kind") == "workflow")
+    stored = demo.world.client.get(
+        f"/api/content/items/{at(made_of, 'new')}/file", headers=demo.world.headers
+    ).json()
+    assert {str(at(s, "key")): at(s, "input_bindings") for s in each(stored, "steps")} == {
+        "embed": {},
+        "dense": {"index": {"from_step": "embed", "part": "index"}},
+        "lexical": {},
+        "fuse": {
+            "dense": {"from_step": "dense", "part": "ranking"},
+            "lexical": {"from_step": "lexical", "part": "ranking"},
+        },
+    }
 
 
 def test_check_trigger_coverage_reports_the_triggers_the_corpus_misses(

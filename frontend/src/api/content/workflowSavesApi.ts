@@ -2,6 +2,7 @@ import { enumMembers, type ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson } from "../http/httpClient";
 import {
   readArray,
+  readBoolean,
   readInteger,
   readNullableInteger,
   readNullableString,
@@ -41,6 +42,8 @@ export interface OpenInput {
 export interface SaveCandidate {
   readonly entry: number;
   readonly kind: ApiSchema<"PickedKind">;
+  /** A tool's step, a `step_turn` too. */
+  readonly tool: boolean;
   readonly stepKey: string | null;
   /** The step version it ran; `null` for a reply. */
   readonly step: string | null;
@@ -64,6 +67,7 @@ function readCandidate(value: unknown): SaveCandidate {
   return {
     entry: readInteger(candidate, "entry"),
     kind: readOneOf(candidate, "kind", CANDIDATE_KINDS),
+    tool: readBoolean(candidate, "tool"),
     stepKey: readNullableString(candidate, "step_key"),
     step: readNullableString(candidate, "step"),
     preview: readString(candidate, "preview"),

@@ -15,6 +15,7 @@ const STEP = `step@${"a".repeat(40)}`;
 const candidate = (entry: number, kind: string, more: object) => ({
   entry,
   kind,
+  tool: false,
   step_key: null,
   step: null,
   preview: "",
@@ -125,6 +126,18 @@ it.each([
   await settledAfter(() => boxes[2]?.click());
   expect(askedLines()).toEqual([null, null, null]);
   expect(document.body.textContent).toMatch(kept);
+});
+
+it.each([
+  ["en", "Tool step"],
+  ["de", "Werkzeugschritt"],
+])("marks a tool's step as one, in %s", async (language, chip) => {
+  await i18n.changeLanguage(language);
+  const step = candidate(3, "step_turn", { tool: true, step_key: "fuse", step: "unknown" });
+  network.mockImplementation(() => Promise.resolve(Response.json({ saved_at: 9, candidates: [step] })));
+  await opened();
+
+  expect(rows().map((row) => row.textContent)).toEqual([expect.stringContaining(chip)]);
 });
 
 it("says why nothing can be saved when module C names no entry", async () => {

@@ -1,6 +1,6 @@
 """Save as Workflow, as pure functions over the picked entries (reviews.md R-8, FR-WF-3).
 
-A step turn or a human step pins the step version it ran (`domain/saved_picks.py` reads
+A step turn, a tool step or a human step pins the step version it ran (`domain/saved_picks.py` reads
 them); a reply turn (free conversation) becomes a new prompt from the messages it covered and
 a new agent step pinning it. Input bindings come from what each step actually read: an input
 entry produced by another picked step binds the slot to that step's part. Any other input is
@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.public.item_reads import selector_inputs
 from dmw.content.public.process import (
     DESTINATION_SEPARATOR,
     AgentStepDefinition,
@@ -38,7 +39,9 @@ from dmw.content.public.process import (
 from dmw.content.public.project import fitted_name
 from dmw.content.public.workflow_inputs import asking_for, needs_entry
 from dmw.threads.domain.saved_picks import invalid_save
+from dmw.threads.preparation.step_catalogue.answered_inputs import ANSWERED_INPUTS
 from dmw.threads.preparation.step_catalogue.catalogue import READ_REACH
+from dmw.threads.preparation.tool_values import slots_read
 from dmw.threads.preparation.turn_policy import reply_requirements
 
 if TYPE_CHECKING:
@@ -146,6 +149,14 @@ def saved_workflow(  # noqa: PLR0913 - the Workflow's parts, by keyword
     )
 
 
+def answered_slot(definition: StepDefinition) -> str | None:
+    """The slot whose person's answer a tool step's effect acts on: no given value stands in for
+    it, so it is wired or the save is refused."""
+    if not isinstance(definition, ToolStepDefinition):
+        return None
+    return slots_read(definition).get(ANSWERED_INPUTS.get(definition.tool, ""))
+
+
 def with_open_inputs(
     workflow: WorkflowContent, draft: DraftWorkflow, definitions: Mapping[str, StepDefinition]
 ) -> WorkflowContent:
@@ -153,6 +164,11 @@ def with_open_inputs(
     from its `draft`, but as filled only once it is stored; so the whole list is stored where a
     required slot is open, and nothing where none is. A slot that needs an entry is no question:
     left out, it is refused where it is required (PRV-198: no value of the Run is a default)."""
+    for use in workflow.steps:
+        slot = answered_slot(definitions[use.key])
+        if slot is not None and isinstance(use, StepUse) and slot not in use.input_bindings:
+            message = f"'{use.key}' acts on a person's answer; pick the step that gave it too."
+            raise invalid_save(message, field="steps")
     unasked = {
         f"{plan.key}{DESTINATION_SEPARATOR}{planned.declaration.name}"
         for plan in draft.plans
@@ -171,24 +187,29 @@ def with_open_inputs(
 
 def input_wires(
     picked: Sequence[PickedEntry], definitions: Sequence[StepDefinition]
-) -> tuple[Mapping[str, tuple[int, OutputPartName]], ...]:
-    """Per pick, each slot an earlier pick fills: that pick's position and the part it gives. A
-    wire hangs on its two picks alone, whatever else is picked."""
+) -> tuple[Mapping[str, tuple[int, str]], ...]:
+    """Per pick, each slot an earlier pick fills: that pick's position and the part it gives,
+    which a tool step's own reading or a tool's output names. A wire hangs on its two picks
+    alone, whatever else is picked."""
     producer_of = {
         number: position for position, entry in enumerate(picked) for number in entry.produced
     }
-    wires: list[Mapping[str, tuple[int, OutputPartName]]] = []
+    wires: list[Mapping[str, tuple[int, str]]] = []
     for position, (entry, definition) in enumerate(zip(picked, definitions, strict=True)):
-        found: dict[str, tuple[int, OutputPartName]] = {}
+        found: dict[str, tuple[int, str]] = {}
         for source, input_entry in entry.input_entries.items():
             slot = _slot_of(definition, source)
             producer = producer_of.get(input_entry)
             if slot is None or producer is None or producer >= position:
                 continue
-            part = _part(
-                picked[producer].produced[input_entry],
-                definitions[producer],
-                frozenset(definition.slots()[slot].accepts),
+            part = (
+                entry.parts.get(source)
+                if entry.parts is not None
+                else _part(
+                    picked[producer].produced[input_entry],
+                    definitions[producer],
+                    frozenset(definition.slots()[slot].accepts),
+                )
             )
             if part is not None:
                 found[slot] = (producer, part)
@@ -197,18 +218,23 @@ def input_wires(
 
 
 def _slot_of(definition: StepDefinition, source: str) -> str | None:
-    """The input slot a placeholder (agent step) or slot name (human step) reads."""
+    """The input slot a placeholder (agent step), slot name (human step) or tool input reads; a
+    ranked few-shot selector's is its ranking's."""
+    if isinstance(definition, ToolStepDefinition):
+        return slots_read(definition).get(source)
     if isinstance(definition, AgentStepDefinition):
         placeholder = definition.placeholders.get(source)
-        return placeholder.input if isinstance(placeholder, InputSource) else None
+        if isinstance(placeholder, InputSource):
+            return placeholder.input
+        source = selector_inputs(definition).get(source, "")
     return source if source in definition.slots() else None
 
 
 def _part(
     produced_kind: str, producer: StepDefinition, accepts: frozenset[ValueKind]
-) -> OutputPartName | None:
+) -> str | None:
     if isinstance(producer, ToolStepDefinition):
-        return None  # tool turns are not saved as steps yet
+        return produced_kind
     parts = producer.output_part_kinds()
     for part in _PART_PREFERENCE.get(produced_kind, ()):
         if part in parts and parts[part] & accepts:
