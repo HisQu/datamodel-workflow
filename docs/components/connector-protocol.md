@@ -128,7 +128,8 @@ sequenceDiagram
 - Within a connection, frames arrive in order; the server handles each connection's
   messages one at a time, in order.
 - **Reliable messages** stay in the sender's outbox until acknowledged and are sent
-  again after a reconnect (and within a connection after `turn_dispatch_timeout_seconds`).
+  again after a reconnect (and within a connection after `turn_dispatch_timeout_seconds`;
+  a `turn.start` never for a turn that connection's hello named).
   The receiver handles repeats idempotently by the natural key.
 
 | Message | Acknowledged by | Idempotency key |
@@ -179,10 +180,10 @@ at transport level. State is rebuilt from the hello:
 1. The connector's `connector.hello` lists `running_turns` (ID and state),
    `live_agent_sessions` and `pending_result_turn_ids`.
 2. After `connector.hello.ack`, the connector sends every pending `turn.finished` again.
-3. The server then reconciles, per turn it holds for this connector: listed as running →
-   stays `running`; has a pending result → wait for it; `dispatched` and not listed →
-   send `turn.start` again (same turn ID and attempt); `running` and neither listed nor
-   pending → `failed`, `turn_interrupted`, `provider_contact: possible`.
+3. The server reconciles, per turn it holds for this connector: listed as running →
+   `running`, before the ack. After it: has a pending result → wait for it; `dispatched`
+   and not listed → send `turn.start` again (same turn ID and attempt); `running` and
+   neither listed nor pending → `failed`, `turn_interrupted`, `provider_contact: possible`.
 4. Agent sessions the server holds as active but not listed are closed on the server.
 5. Then queued turns for live Threads of this connector are dispatched.
 
@@ -344,8 +345,9 @@ age_file}]`, where `age_file` is base64url. The server stores and returns it unr
 
 - **Fatal** problems close the connection: 4400 (unparsable envelope or binary frame),
   4401 (authentication), 4403 (revoked), 4409 (replaced), 4426 (version), 1009 (frame
-  too large), 1011 (server error). Everything else is an `error` message, and the
-  connection stays open.
+  too large), 1011 (server error, a hello that could not be taken among them: the
+  connector says it again on its next connection). Everything else is an `error`
+  message, and the connection stays open.
 - A problem's `detail` and `details` never contain keys, tokens, prompts, outputs or
   local paths.
 

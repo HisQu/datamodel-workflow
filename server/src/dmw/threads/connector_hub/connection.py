@@ -57,6 +57,8 @@ class ConnectorConnection:
     opened_at: datetime
     last_received_at: datetime
     features: frozenset[str]
+    held_turns: frozenset[str] | None = None
+    """The turns its `connector.hello` named, running or with a result to come; `None` before."""
     progress_sequences: dict[str, int] = field(default_factory=dict)
     """Turn ID → the newest progress sequence seen; older progress is dropped."""
     cancels_unacknowledged: dict[str, SentCancel] = field(default_factory=dict)

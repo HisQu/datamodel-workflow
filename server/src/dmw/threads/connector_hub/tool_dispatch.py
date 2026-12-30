@@ -60,7 +60,6 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import ConnectorIdentity, ParticipantDirectory, ToolUploadTokens
     from dmw.threads.services.tool_turns.tool_uploads import UploadLimits
-    from dmw.threads.services.turns.turn_results import TurnResults
 
     type Grant = Callable[
         [ConnectorConnection, TurnRecord], Awaitable[tuple[TurnRecord, str] | None]
@@ -79,7 +78,6 @@ class ToolTurnSender:
         "_grant",
         "_now",
         "_offers",
-        "_results",
         "_storage",
         "_tool_files",
         "_upload_limits",
@@ -99,7 +97,6 @@ class ToolTurnSender:
         upload_tokens: ToolUploadTokens,
         upload_url: str,
         upload_limits: UploadLimits,
-        results: TurnResults,
         grant: Grant,
         now: Callable[[], datetime],
     ) -> None:
@@ -112,7 +109,6 @@ class ToolTurnSender:
         self._upload_tokens = upload_tokens
         self._upload_url = upload_url
         self._upload_limits = upload_limits
-        self._results = results
         self._grant = grant
         self._now = now
 
@@ -123,14 +119,12 @@ class ToolTurnSender:
         if TOOL_RUNS_V2_FEATURE not in connection.features or not isinstance(
             route, ToolRuntimeRoute
         ):
-            await self._refuse_older_connector(
-                turn,
+            raise _older_connector(
                 connection,
                 TOOL_RUNS_V2_FEATURE,
                 "The host's connector does not run tools from this server; update it to a "
                 "version that speaks tool_runs/2.",
             )
-            return
         # An older connector can't fetch the tool's model, so it is told apart from a fetch
         # that failed (`tool_model_unavailable`, vector-search.md V-4).
         model = request.run.model
@@ -139,14 +133,12 @@ class ToolTurnSender:
             and model.location is ToolModelLocation.LOCAL
             and TOOL_MODEL_PROVISIONING_FEATURE not in connection.features
         ):
-            await self._refuse_older_connector(
-                turn,
+            raise _older_connector(
                 connection,
                 TOOL_MODEL_PROVISIONING_FEATURE,
                 "This connector is older than the tool needs: once updated, it fetches "
                 "the tool's embedding model by itself.",
             )
-            return
         await self._send_tool_run(connection, turn, request, route)
 
     async def _send_tool_run(
@@ -164,8 +156,16 @@ class ToolTurnSender:
             )
         reference = VersionRef.parse(request.run.tool)
         if reference.item_id in await self._connectors.switched_off_tools(connection.connector_id):
-            await self._refuse_switched_off(turn, connection)
-            return
+            raise DmwError(
+                ErrorCode.ITEM_TOOLS_DENIED,
+                # Their own choice in the PC's settings, never a prompt.
+                "This tool is switched off on the host's PC. Its owner switches it back on in the "
+                "PC's settings, or the step runs on another PC.",
+                details={
+                    "reason": "switched_off_on_pc",
+                    "connector_id": str(connection.connector_id),
+                },
+            )
         text = (await self._tool_files.tool_file(reference)).decode()
         run = await self._run(request, route, reference, text)
         # Before the record grants the frame, so nothing after it can fail on them.
@@ -249,42 +249,6 @@ class ToolTurnSender:
             file_sets=file_sets,
         )
 
-    async def _refuse_older_connector(
-        self, turn: TurnRecord, connection: ConnectorConnection, feature: str, detail: str
-    ) -> None:
-        """Fails a tool turn its connector lacks `feature` for, unstarted. Its reason names the
-        one remedy, an update (PK2-T1), and the connector the PC where it is due."""
-        await self._results.fail(
-            turn,
-            DmwError(
-                ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
-                detail,
-                details={
-                    "reason": "connector_outdated",
-                    "feature": feature,
-                    "connector_id": str(connection.connector_id),
-                },
-            ),
-        )
-        await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
-
-    async def _refuse_switched_off(self, turn: TurnRecord, connection: ConnectorConnection) -> None:
-        """Fails a tool turn whose tool the PC's owner switched off there, unstarted: their own
-        choice in the PC's settings, never a prompt (Johannes, 14 Dec 13:20)."""
-        await self._results.fail(
-            turn,
-            DmwError(
-                ErrorCode.ITEM_TOOLS_DENIED,
-                "This tool is switched off on the host's PC. Its owner switches it back on in the "
-                "PC's settings, or the step runs on another PC.",
-                details={
-                    "reason": "switched_off_on_pc",
-                    "connector_id": str(connection.connector_id),
-                },
-            ),
-        )
-        await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
-
     async def _output_upload(
         self, turn: TurnRecord, connection: ConnectorConnection
     ) -> ToolOutputUpload:
@@ -298,3 +262,17 @@ class ToolTurnSender:
             connector_id=connection.connector_id,
         )
         return ToolOutputUpload(url=f"{self._upload_url}/{turn.turn_id}", token=issued.token)
+
+
+def _older_connector(connection: ConnectorConnection, feature: str, detail: str) -> DmwError:
+    """Why a tool turn can't run on a connector that lacks `feature`. Its reason names the one
+    remedy, an update (PK2-T1), and the connector the PC where it is due."""
+    return DmwError(
+        ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
+        detail,
+        details={
+            "reason": "connector_outdated",
+            "feature": feature,
+            "connector_id": str(connection.connector_id),
+        },
+    )

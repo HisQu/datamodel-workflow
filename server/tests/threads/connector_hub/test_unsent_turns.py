@@ -4,6 +4,7 @@ the sweep nor the rest of the server's background work (threads.md T-11). Fictio
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from datetime import timedelta
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
@@ -12,14 +13,20 @@ from unittest.mock import AsyncMock
 import pytest
 
 from dmw.api import application
-from dmw.kernel.refs import CollectionVersionRef
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import TurnId
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads import ThreadsModule, TurnOutcome, TurnState
+from dmw.threads.batches.services.scheduler import BatchScheduler
 from dmw.threads.connector_hub.dispatch import TurnSender
+from dmw.threads.connector_hub.transport import CloseCode
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload
 from dmw.threads.persistence.entries import ENTRIES_COLLECTION_NAME
 from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
 from dmw.threads.services.turns.runner import Runner
+from tests.support import at
 from tests.threads.batch_support import planned_batch, started_turns
+from tests.threads.fictional_threads import capability_report
 from tests.threads.frozen_scopes.test_source_inputs import _scope_thread
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS
@@ -29,10 +36,14 @@ from tests.threads.services.tool_turns.test_builtin_claims import (
     _merge_turns,
     _stalled_merge,
 )
-from tests.threads.waiting import turn_in_state
+from tests.threads.tool_run_support import run_finished, run_of
+from tests.threads.waiting import turn_in_state, wait_until
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable, Sequence
     from pathlib import Path
+
+    from pydantic import JsonValue
 
     from dmw.kernel.ids import ThreadId
     from tests.threads.support import World
@@ -118,6 +129,132 @@ async def test_a_turn_that_cannot_be_sent_again_ends_failed(world: World) -> Non
         await _offered_again(world)
         await _assert_failed_once(world, thread_id)
         assert len(socket.of_type("turn.start")) == 1
+
+
+def _hello(*, running: Sequence[str] = (), pending: Sequence[str] = ()) -> dict[str, JsonValue]:
+    return {
+        "report": capability_report(),
+        "running_turns": [{"turn_id": turn_id, "state": "running"} for turn_id in running],
+        "live_agent_sessions": [],
+        "pending_result_turn_ids": list(pending),
+    }
+
+
+async def test_a_hello_that_fails_ends_the_connection_and_the_next_one_is_taken(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its `turn.accepted` was lost, and storing the hello's report fails: the PC gets no ack and
+    comes back, and the turn it names as running is known to run meanwhile."""
+    thread_id = (await _scope_thread(world)).thread.thread_id
+    async with connected(world, features=[TOOL_RUNS]) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        turn_id = str(at(socket.of_type("turn.start")[0], "payload", "turn_id"))
+    unavailable = DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "Fictional outage.")
+    reports = type(world.threads.storage.reports)
+    async with connected(world, features=[TOOL_RUNS], hello=False) as returned:
+        with monkeypatch.context() as patch:
+            patch.setattr(reports, "store", AsyncMock(side_effect=unavailable))
+            returned.push("connector.hello", _hello(running=[turn_id]))
+
+            async def closed() -> CloseCode | None:
+                return returned.closed_with
+
+            assert await wait_until(closed, "the connection to close") is CloseCode.SERVER_ERROR
+        assert returned.of_type("connector.hello.ack") == []
+        record = await world.threads.storage.turns.find(TurnId.parse(turn_id))
+    assert record is not None
+    assert record.state is TurnState.RUNNING
+    async with connected(world, features=[TOOL_RUNS], hello=False) as again:
+        again.push("connector.hello", _hello(running=[turn_id]))
+        await again.wait_for("connector.hello.ack")
+
+
+async def test_a_turn_a_returned_pc_holds_waits_for_its_result(world: World) -> None:
+    """Spec: T-11: a sent turn is offered again only once its PC's hello came without naming it.
+    A PC that says no hello in time is offered it all the same."""
+    thread_id = (await _scope_thread(world)).thread.thread_id
+    timeout = world.threads.connector_hub.policy.dispatch_timeout
+    async with connected(world, features=[TOOL_RUNS]) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        start = at(socket.of_type("turn.start")[0], "payload")
+    turn_id = str(at(start, "turn_id"))
+    async with connected(world, features=[TOOL_RUNS], hello=False) as silent:
+        await _offered_again(world)
+        assert len(silent.of_type("turn.start")) == 1
+    (await _manifest(world, thread_id)).unlink()  # from now on an offer ends the turn
+    world.threads.file_sets._known.clear()  # noqa: SLF001 - as after a restart
+    world.clock.advance(timeout)
+    async with connected(world, features=[TOOL_RUNS], hello=False) as returned:
+        await world.threads.maintenance.sweep()
+        await turn_in_state(world, turn_id, TurnState.DISPATCHED)
+        returned.push("connector.hello", _hello(pending=[turn_id]))
+        await returned.wait_for("connector.hello.ack")
+        await _offered_again(world)
+        returned.push("turn.finished", run_finished(start, {"expanded": []}))
+        await returned.wait_for("turn.finished.ack")
+    await turn_in_state(world, turn_id, TurnState.COMPLETED)
+
+
+@pytest.mark.parametrize("taken", [True, False], ids=["taken", "unanswered"])
+@pytest.mark.parametrize("cause", ["switched-off", "older-connector"])
+async def test_a_refusal_ends_only_a_turn_its_pc_has_not_taken(
+    world: World, cause: str, *, taken: bool
+) -> None:
+    """A resend refused: a turn the PC took meanwhile runs on; one it never answered ends, is
+    cancelled there in case it runs, and its Run goes on."""
+    thread_id = (await _scope_thread(world)).thread.thread_id
+    async with connected(world, features=[TOOL_RUNS]) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        start = at(socket.of_type("turn.start")[0], "payload")
+        turn_id = str(at(start, "turn_id"))
+        sent = await turn_in_state(world, turn_id, TurnState.DISPATCHED)
+        if taken:
+            socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
+            await turn_in_state(world, turn_id, TurnState.RUNNING)
+        connection = world.threads.connector_hub.connection(world.connector_id)
+        assert connection is not None
+        if cause == "switched-off":
+            tool_id = VersionRef.parse(run_of(start).tool.ref).item_id
+            world.identity.switched_off[world.connector_id] = frozenset({tool_id})
+        else:
+            connection = replace(connection, features=frozenset())
+
+        await world.threads.maintenance._parts.sender.offer(connection, sent)  # noqa: SLF001
+        await turn_in_state(world, turn_id, TurnState.RUNNING if taken else TurnState.FAILED)
+        assert len(await _payloads(world, thread_id, ToolTurnFinishedPayload)) == (not taken)
+        assert len(socket.of_type("turn.cancel")) == (not taken)
+    record = await world.threads.storage.threads.find(thread_id)
+    assert record is not None
+    assert (record.open_turn_id is None) is not taken
+
+
+@pytest.mark.parametrize("failing", range(3))
+async def test_a_start_goes_on_past_a_step_every_round_repeats(
+    world: World, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, failing: int
+) -> None:
+    """Spec: the take-over, the outcomes and the batches run again in every round, so one that
+    fails at the start is logged, once, and the start ends."""
+    order: list[int] = []
+
+    def step(number: int) -> Callable[[object], Awaitable[None]]:
+        async def run(_owner: object) -> None:
+            order.append(number)
+            if number == failing:
+                raise RuntimeError
+
+        return run
+
+    monkeypatch.setattr(Runner, "take_over_server_turns", step(0))
+    monkeypatch.setattr(ReviewOutcomes, "sweep", step(1))
+    monkeypatch.setattr(BatchScheduler, "sweep", step(2))
+    await world.restarted().recover()
+    assert order == [0, 1, 2]
+    names = ("Taking over built-in turns", "Delivering review outcomes", "The batches' round")
+    logged = [record.message for record in caplog.records if "at the start" in record.message]
+    assert logged == [f"{names[failing]} at the start failed unexpectedly"]
 
 
 async def test_a_turn_whose_send_failed_goes_out_after_a_pause(

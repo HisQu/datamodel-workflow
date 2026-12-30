@@ -85,7 +85,6 @@ def build_connector_services(  # noqa: PLR0913 - the parts, by keyword
         upload_tokens=upload_tokens,
         upload_url=f"{hub_settings.public_origin}{settings.tools.upload_path}",
         upload_limits=upload_limits,
-        results=context.results,
         access=access,
         now=context.now,
     )
