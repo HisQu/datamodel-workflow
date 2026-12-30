@@ -401,7 +401,7 @@ async def test_a_ranking_reads_only_the_examples_the_project_holds(
             "kind": "few_shot_examples",
             "version": 1,
             "examples": {"source": "ranking", "input": "similar"},
-            "maximum_examples": 5,
+            "maximum_examples": 2,
             "include_notes": False,
         }
     )
@@ -417,5 +417,5 @@ async def test_a_ranking_reads_only_the_examples_the_project_holds(
         assert await _refusal(ranked(outside)) == _miss(outside)
     assert opened == []
     assert await _refusal(ranked(held[0], draft)) == _miss(draft)
-    assert await ranked(*held, held[0]) == held
+    assert await ranked(held[0], *held, draft) == held, "each once, at most the maximum"
     assert draft not in opened
