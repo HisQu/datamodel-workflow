@@ -39,15 +39,21 @@ EDIT = _person("Edit an item", {}, response={"kind": "propose_change"})
 
 
 async def _merged_run(
-    content: ContentModule, project: ProjectId, *, bound_to: str | None = None
+    content: ContentModule,
+    project: ProjectId,
+    *,
+    bound_to: str | None = None,
+    passed_over: bool = False,
 ) -> tuple[LogBuilder, list[int]]:
     """A Run whose person proposed a change, whose curator asked to merge it and whose tool step
-    merged it, at the project's content version or `bound_to`; and its three requests."""
+    merged it, at the project's content version or `bound_to`; and its three requests. With
+    `passed_over`, its Workflow has a step before them that nobody did or skipped."""
     edit, review, merge = await _added(
         content, project, EDIT, change_set_review_step(), merge_step()
     )
     made = workflow(
         [
+            *([use("before", edit)] if passed_over else []),
             use("edit", edit),
             use("review", review, {"change_set": {"from_step": "edit", "part": "result"}}),
             use("merge", merge, {"change_set": {"from_step": "review", "part": "result"}}),
@@ -141,20 +147,27 @@ async def test_a_merge_is_saved_with_the_answer_it_acted_on_and_refused_without_
     assert [item.open_inputs for item in offer.candidates] == [(), (), ()]
 
 
-async def test_a_tool_step_whose_workflow_does_not_open_is_left_out_and_the_rest_is_listed(
-    content_module: ContentModule,
+@pytest.mark.parametrize(
+    ("passed_over", "refusal"),
+    [(False, ErrorCode.INVALID_VALUE), (True, ErrorCode.THREAD_LOG_INVALID)],
+    ids=["its-workflow-does-not-open", "its-path-does-not-follow-it"],
+)
+async def test_a_tool_step_whose_reading_fails_is_left_out_and_the_rest_is_listed(
+    content_module: ContentModule, *, passed_over: bool, refusal: ErrorCode
 ) -> None:
     """The merge's part is read by the Workflow the Run followed; the other two steps record all
     they need."""
     project, other = ProjectId.generate(), ProjectId.generate()
     await _added(content_module, other, EDIT)
     elsewhere = str(await content_module.project_content.latest_version(other))
-    log, asked = await _merged_run(content_module, project, bound_to=elsewhere)
+    bound_to = None if passed_over else elsewhere
+    log, asked = await _merged_run(
+        content_module, project, bound_to=bound_to, passed_over=passed_over
+    )
 
     offer = await _saving(log, project, content_module).save_offer(log.thread_id)
 
     assert [item.entry_number for item in offer.candidates] == asked[:2]
     with pytest.raises(DmwError) as refused:
         await _save(content_module, project, log, asked)
-    assert refused.value.code is ErrorCode.INVALID_VALUE
-    assert refused.value.details["field"] == "bindings.content_version"
+    assert refused.value.code is refusal

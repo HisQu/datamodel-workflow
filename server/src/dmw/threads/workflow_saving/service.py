@@ -51,8 +51,14 @@ if TYPE_CHECKING:
 _UNWRITTEN_PROMPT: Final = f"{ItemId.generate()}@{'1' * 40}"
 """What an offered reply's step pins: no prompt is written before a save, and none is read."""
 _UNOPENED: Final = frozenset(
-    {ErrorCode.RESOURCE_NOT_FOUND, ErrorCode.INVALID_VALUE, ErrorCode.DEFINITION_INVALID}
+    {
+        ErrorCode.RESOURCE_NOT_FOUND,
+        ErrorCode.INVALID_VALUE,
+        ErrorCode.DEFINITION_INVALID,
+        ErrorCode.THREAD_LOG_INVALID,
+    }
 )
+"""What a listed step, or the Workflow and path it ran on, answers when it does not open."""
 
 
 @dataclass(frozen=True, slots=True)
