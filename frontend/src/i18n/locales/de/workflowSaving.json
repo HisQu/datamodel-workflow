@@ -1,4 +1,5 @@
 {
+  "askedAtStart": "Beim Start abgefragt: {{inputs}}",
   "checkingName": "Name wird geprüft…",
   "description": "Aus einem Durchlauf gespeichert.",
   "kinds": {"reply_turn": "Antwort", "step_turn": "Schritt"},
@@ -15,5 +16,6 @@
     "on_request": "Wenn ihn jemand startet"
   },
   "subtitle": "Die gewählten Schritte und Antworten werden ein Prozessschema, das zum Review vorgeschlagen wird.",
-  "title": "Prozessschema aus diesem Durchlauf erstellen"
+  "title": "Prozessschema aus diesem Durchlauf erstellen",
+  "whatIsKept": "Das neue Prozessschema nutzt die Standardwerte der Schritte und fragt fehlende Eingaben ab; in diesem Durchlauf angegebene Werte und Auswahlen werden nicht kopiert, die vollständigen Nachrichten hinter einer gewählten Antwort bleiben aber erhalten."
 }

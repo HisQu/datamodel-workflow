@@ -342,12 +342,17 @@ class ProcessContractService:
         types = await self.type_model(version)
         return await in_worker_thread(
             lambda: _planner(
-                self._context, version, workflow, types, _draft_reader(self._context, version, None)
+                self._context, version, workflow, types, _draft_reader(self._context, version, {})
             )
         )
 
     async def draft_workflow(
-        self, version: CollectionVersionRef, item_id: ItemId, content: JsonValue
+        self,
+        version: CollectionVersionRef,
+        item_id: ItemId,
+        content: JsonValue,
+        *,
+        beside: Mapping[VersionRef, ProcessContent] = MappingProxyType({}),
     ) -> DraftWorkflow | None:
         """A Workflow draft as saving it on top of `version` would make it: its step plans
         before anything ran (WD-1+3 D-6), the same planner on the draft's canonical version,
@@ -355,7 +360,8 @@ class ProcessContractService:
         another kind, or a draft that does not parse or flatten. A draft the cross-item rules
         find problems in is planned as written, so an editor shows what is still open, such as
         a required input nothing fills. Another kind reads nothing more than its own canonical
-        version, so its check needs none of a Workflow's planning."""
+        version, so its check needs none of a Workflow's planning. `beside`: the unsaved versions
+        it pins that the same change creates."""
 
         def parsed() -> ProcessItemVersion | None:
             try:
@@ -379,7 +385,8 @@ class ProcessContractService:
         types = await self.type_model(version)
 
         def planned() -> DraftWorkflow | None:
-            read = _draft_reader(self._context, version, draft)
+            unsaved = {**beside, draft.reference: draft.content}
+            read = _draft_reader(self._context, version, unsaved)
             try:
                 planner = _planner(self._context, version, draft.reference, types, read)
             except DmwError as error:
@@ -459,14 +466,16 @@ def _needle(text_filter: str | None) -> str:
 
 
 def _draft_reader(
-    context: ContentContext, version: CollectionVersionRef, draft: ProcessItemVersion | None
+    context: ContentContext,
+    version: CollectionVersionRef,
+    unsaved: Mapping[VersionRef, ProcessContent],
 ) -> DefinitionReader:
-    """Pins read where a run at `version` finds them; `draft`, an unsaved version read in
-    place of the stored one it names."""
+    """Pins read where a run at `version` finds them; an `unsaved` version in place of the
+    stored one it names."""
     stored = definition_reader(searched_modules(context, version), context.item_files)
 
     def read(pinned: VersionRef) -> ProcessContent | None:
-        return draft.content if draft is not None and pinned == draft.reference else stored(pinned)
+        return unsaved[pinned] if pinned in unsaved else stored(pinned)
 
     return read
 

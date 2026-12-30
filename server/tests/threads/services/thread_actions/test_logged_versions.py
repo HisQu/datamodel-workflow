@@ -167,16 +167,18 @@ async def test_a_save_asks_whose_step_it_is_before_it_opens_it(
 ) -> None:
     named, _ = await _not_the_projects(world)
     own, runs = await _runs_of_steps(world, named, monkeypatch)
+    (ran,) = (e.number for e in own.path if isinstance(e.payload, HumanStepRequestedPayload))
+
+    async def listed(thread_id: ThreadId) -> list[int]:
+        offer = await world.threads.workflow_saving.save_offer(thread_id)
+        assert offer.saved_at == own.path[-1].number
+        return [candidate.entry_number for candidate in offer.candidates]
 
     async def save(thread_id: ThreadId) -> str:
-        offer = await world.threads.workflow_saving.save_offer(thread_id)
         saved = await world.threads.workflow_saving.save_as_workflow(
             thread_id,
-            saved_at=offer.saved_at,
-            picks=[
-                WorkflowPick(entry_number=entry.entry_number, key=None, start=StepStart.AUTOMATIC)
-                for entry in offer.candidates
-            ],
+            saved_at=own.path[-1].number,
+            picks=[WorkflowPick(entry_number=ran, key=None, start=StepStart.AUTOMATIC)],
             name="Describe again",
             description="",
             actor=world.host,
@@ -189,6 +191,8 @@ async def test_a_save_asks_whose_step_it_is_before_it_opens_it(
     assert code is ErrorCode.RESOURCE_NOT_FOUND
     assert details == "[('reference', 'NAMED'), ('resource_kind', 'version_reference')]"
     assert await save(own.thread.thread_id) == _requests(own.path)[0].step
+    assert [await listed(run) for run in runs.values()] == [[] for _ in runs]
+    assert await listed(own.thread.thread_id) == [ran]
 
 
 async def test_a_page_of_entries_serves_such_a_request_as_it_was_recorded(
