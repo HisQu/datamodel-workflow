@@ -8585,8 +8585,13 @@ export interface components {
             engine: string;
             /** Inferred Triple Count */
             inferred_triple_count: number | null;
-            /** @description The process graph's checks; null if the change set touches no process item or the project has no process shapes or questions. */
+            /** @description The process graph's checks; null if the change set touches nothing they read. A run that left them out holds one `not_checked` result instead. */
             process: components["schemas"]["ProcessCheckReportBody"] | null;
+            /**
+             * Process Graph Not Checked
+             * @description Whether the run left the process graph's checks out, which its status doesn't say.
+             */
+            process_graph_not_checked: boolean;
             /**
              * Ran At
              * Format: date-time

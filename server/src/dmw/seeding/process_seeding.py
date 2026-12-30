@@ -190,7 +190,7 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     retired = frozenset(item.item_id for item in seed.retired)
     # No replay takes an item back, past the seed's `items/` either.
     recorded = RecordedVersions.of(seed.history, (item.file for item in seed.items), retired)
-    versions = [c.recorded_change_set_id for past in seed.history for c in past.change_sets]
+    versions = [change_set for past in seed.history for change_set in past.change_sets]
     last_version = versions[-1] if versions and only_last_version_checks_process else None
     history = tuple(
         replay_history(

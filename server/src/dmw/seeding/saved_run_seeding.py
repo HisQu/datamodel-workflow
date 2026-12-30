@@ -73,7 +73,7 @@ def replay_history(  # noqa: PLR0913 - the history, where, and what it replays a
     *,
     retired: frozenset[str] = frozenset(),
     recorded: RecordedVersions | None = None,
-    last_version: str | None = None,
+    last_version: ReplayedChangeSet | None = None,
 ) -> SavedRunReport:
     """Replay a history's change sets in order, as their curators merged them. A recorded
     replace of an item the seed retires (`retired`) that the project no longer holds is left
@@ -81,15 +81,14 @@ def replay_history(  # noqa: PLR0913 - the history, where, and what it replays a
     Each is replayed only on the versions the seed's histories (`recorded`, this one alone
     by default) recorded before it; one the project is past is left out and named in the
     report, and one over versions no history records stops the load (history_versions.py).
-    With `last_version`, the recorded change set the seed's histories end with, the process
-    graph is checked at that one and at none before it."""
+    With `last_version`, the change set the seed's histories end with, the process graph is
+    checked at that one and at none before it."""
     versions = recorded if recorded is not None else RecordedVersions.of((history,))
 
     def process_checks(change_set: ReplayedChangeSet) -> ProcessChecks:
         if last_version is None:
             return ProcessChecks.AS_TOUCHED
-        is_last = change_set.recorded_change_set_id == last_version
-        return ProcessChecks.ALWAYS if is_last else ProcessChecks.OMITTED
+        return ProcessChecks.ALWAYS if change_set is last_version else ProcessChecks.OMITTED
 
     replays = [
         replay_change_set(

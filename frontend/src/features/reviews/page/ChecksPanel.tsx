@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import type { Review } from "../../../api/content/reviewDecoders";
 import CheckReportChip from "../checks/CheckReportChip";
 import CheckResultList from "../checks/CheckResultList";
-import { isProcessGraphNotChecked } from "../checks/checkRollup";
 import { useReviewChecks } from "../checks/reviewChecks";
 
 /** The checks of the head: shapes, competency questions, consistency (FR-MODEL-2 to 5), and
@@ -33,7 +32,7 @@ export default function ChecksPanel({ review, inFold = false }: { review: Review
       {checks?.processResults ? (
         <div className="space-y-2 border-t pt-2">
           <h4 className="app-title text-sm font-semibold">{t("reviews.checks.process")}</h4>
-          {checks.processResults.some(isProcessGraphNotChecked) ? (
+          {checks.processGraphNotChecked ? (
             <CheckReportChip report={{ ...checks, summary: null }} />
           ) : (
             <>

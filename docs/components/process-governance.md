@@ -954,7 +954,8 @@ assignments only.
 **Checks (PG-3, PG-4, GW-3).** Shapes items carry `# graph: process` and questions
 `"graph": "process"`; both are omitted for the model, so existing files keep their bytes.
 A change set touching a process item, a shapes item or a question gets the second request
-when the project holds process checks: model = the process ontology, data = the process graph and
+(the library's load decides otherwise for its recorded versions, PG-3's wiring) when the project
+holds process checks: model = the process ontology, data = the process graph and
 the change context, the consistency checks first (`content/project/check_requests.py`). The check
 run stores it as `process_report` (MongoDB: nested, absent on older runs and where the change
 touches nothing in the graph; a check left out is one `process:run` result, `not_checked`); the

@@ -199,7 +199,7 @@ class CheckRun:
     """The model's checks (D-13)."""
     process_report: CheckReport | None = None
     """The process graph's checks (process-governance.md PG-3), in the same run; `None` if
-    the change set touches no process item. A touched process graph always gets its
+    the change set touches nothing they read. A process graph that is checked always gets its
     consistency checks, even without shapes or questions (F72)."""
 
     @property

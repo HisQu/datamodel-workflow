@@ -2,7 +2,7 @@ import type { CheckResult, Review } from "../../../api/content/reviewDecoders";
 import type { OutlineRow } from "../outline/reviewOutline";
 import { findingUnits } from "../state/findingUnits";
 import { servedAction } from "../state/decisionRules";
-import { isProcessGraphNotChecked, severityCounts, statusCounts } from "../checks/checkRollup";
+import { severityCounts, statusCounts } from "../checks/checkRollup";
 
 /**
  * What a review leads with (Johannes, 14 Dec 14:20 to 14:26): the facts DMW itself can state about a change, from its
@@ -41,8 +41,9 @@ export function reviewLead(review: Review, rows: readonly OutlineRow[]): ReviewL
     kinds.set(change.iri, [...(kinds.get(change.iri) ?? []), ...change.kinds]);
   }
   const terms = rows.filter((row) => row.unit.kind === "term");
-  const ran = review.checks?.processResults?.filter((result) => !isProcessGraphNotChecked(result)) ?? [];
-  const results = review.checks === null ? null : [...review.checks.results, ...ran];
+  const { results: own = null, processResults, processGraphNotChecked } = review.checks ?? {};
+  // A run that left the process graph out says so in its place: no check to count.
+  const results = own === null ? null : [...own, ...(processGraphNotChecked ? [] : (processResults ?? []))];
   const counts = statusCounts(results ?? []);
   const refusal = servedAction(review, "merge")?.refusal;
   return {

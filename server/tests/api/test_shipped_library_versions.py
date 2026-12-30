@@ -90,32 +90,37 @@ def test_every_recorded_version_passes_what_the_shipped_load_leaves_out(
     path = f"/projects/{shipped_library_world.starts.first.library}/content/change-sets"
     listed = api.json("GET", path, query={"state": "merged", "limit": "200"})
     merged = {str(at(entry, "title")): entry for entry in each(listed)}
-    checks: set[str] = set()
+    checks: dict[str, str] = {}
+    """The process shapes and questions the library holds after each version: ID -> reference."""
     for change_set in (c for past in read_process_seed(LIBRARY).history for c in past.change_sets):
-        for item in change_set.items:
-            checks.discard(item.item_id)
-            if item.file is not None and _is_process_check(item.file):
-                checks.add(item.item_id)
+        of_process = {i.item_id for i in change_set.items if i.file and _is_process(i.file)}
         title = change_set.replay_title
         change_set_id = str(at(merged[title], "change_set_id"))
         review = api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)
         run, head = at(review, "review", "checks"), at(merged[title], "merge", "change_set_head")
-        assert str(at(run, "version")).endswith(f"@{head}"), title
-        assert at(review, "conflict_check", "conflict_check_id"), title
-        assert {at(result, "status") for result in each(run, "results")} <= {"pass", "not_checked"}
-        if {item.kind for item in change_set.items} <= {"ontology_module"}:
+        for checked in (run, at(review, "conflict_check")):
+            assert str(at(checked, "version")).endswith(f"@{head}"), title
+        statuses = {at(result, "status") for result in each(run, "results")}
+        assert "pass" in statuses <= {"pass", "not_checked"}, title
+        for item in each(review, "review", "items"):
+            checks.pop(str(at(item, "item_id")), None)
+            if at(item, "item_id") in of_process and at(item, "kind") != "ontology_module":
+                checks[str(at(item, "item_id"))] = str(at(item, "new"))
+        if not of_process and {item.kind for item in change_set.items} <= {"ontology_module"}:
             continue  # a domain module alone never reaches the process graph
-        results = {str(at(r, "check_id")).split("@")[0]: r for r in each(run, "process", "results")}
-        assert {"process:consistency", "process:unsatisfiable_classes"} | checks <= set(results)
+        results = {
+            str(at(result, "check_id")): result for result in each(run, "process", "results")
+        }
+        expected = {"process:consistency", "process:unsatisfiable_classes", *checks.values()}
+        assert expected <= set(results), title
         assert "process:run" not in results, title
         assert "cannot_run" not in {at(result, "status") for result in results.values()}, title
 
 
-def _is_process_check(file: str) -> bool:
+def _is_process(file: str) -> bool:
     content = read_item_file(file.encode()).content
-    return isinstance(content, ShapesContent | CompetencyQuestionContent) and (
-        content.graph is CheckedGraph.PROCESS
-    )
+    read = OntologyModuleContent | ShapesContent | CompetencyQuestionContent
+    return isinstance(content, read) and content.graph is CheckedGraph.PROCESS
 
 
 def test_each_history_file_new_since_the_last_release_replays_after_the_ones_it_had() -> None:
@@ -124,7 +129,7 @@ def test_each_history_file_new_since_the_last_release_replays_after_the_ones_it_
     replayed would never be last there: number it after them (renaming it is free until then)."""
     repository = os.environ.get(REPOSITORY_VARIABLE) or LIBRARY
     folder = f"{previous_release()}:server/seed/library/history"
-    listed = git_in(repository, "ls-tree", "--name-only", folder)
+    listed = git_in(repository, "ls-tree", "--full-tree", "--name-only", folder)
     assert listed.returncode == 0, listed.stderr.decode(errors="replace")
     had = set(listed.stdout.decode().split())
     new = {path.name for path in (LIBRARY / "history").glob("*.json")} - had

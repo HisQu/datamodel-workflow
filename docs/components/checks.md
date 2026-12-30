@@ -55,7 +55,7 @@ report has one result of kind `run`, `cannot_run` (`too_many_checks`). Its overa
 passed or none was asked, else `not_checked`: questions alone never make a pass.
 
 **Result** (`CheckResult`): `check_id`, `kind` (`shapes`, `test_data`, `competency_question`,
-`consistency`, `unsatisfiable_classes`), `status`, a `title` saying what was checked in
+`consistency`, `unsatisfiable_classes`, `run`), `status`, a `title` saying what was checked in
 words (a question's text, a shapes item's or test data's name; `None` for the engine's own
 checks; H-01), a one-line `summary`, for a reasoning
 check that ran the `rule_set` it ran (the engine's name for it and every rule, so a pass

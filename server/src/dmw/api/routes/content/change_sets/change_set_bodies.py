@@ -396,8 +396,12 @@ class CheckRunBody(CheckReportBody):
     check_run_id: str
     ran_at: datetime
     process: ProcessCheckReportBody | None = Field(
-        description="The process graph's checks; null if the change set touches no process "
-        "item or the project has no process shapes or questions."
+        description="The process graph's checks; null if the change set touches nothing they "
+        "read. A run that left them out holds one `not_checked` result instead."
+    )
+    process_graph_not_checked: bool = Field(
+        description="Whether the run left the process graph's checks out, which its status "
+        "doesn't say."
     )
 
     @classmethod
@@ -408,6 +412,7 @@ class CheckRunBody(CheckReportBody):
             **report,
             check_run_id=str(run.check_run_id),
             ran_at=run.ran_at,
+            process_graph_not_checked=run.process_graph_not_checked,
             process=(
                 ProcessCheckReportBody.of(run.process_report)
                 if run.process_report is not None

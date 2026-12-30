@@ -209,6 +209,7 @@ def test_only_the_last_recorded_version_has_its_process_graph_checked(
     assert [_process_checks(version) for version in versions[:3]] == [left_out, [], left_out]
     own = [reviews[f"Seed fictional-library: {name}"] for name in ("module", _CORE_LAYER, "items")]
     assert [_process_checks(whole)[:2] for whole in (versions[3], *own)] == [_REASONING] * 4
+    assert nested_value(versions[0], "review", "checks", "process", "engine") == "none"
     for version in versions:
         assert None not in _run_ids(version)
         assert nested_value(version, "review", "checks", "results")
@@ -216,9 +217,8 @@ def test_only_the_last_recorded_version_has_its_process_graph_checked(
         assert nested_value(version, "open_findings", "needs_acknowledgement") is False
     assert notes == _artifact(NOTES_ID, "Third.")
     assert isinstance(rows, list)
-    said = {str(nested_value(row, "head")): row for row in rows}
-    of_versions = [said[str(nested_value(version, "review", "head"))] for version in versions]
-    unread = [nested_value(row, "process_graph_not_checked") for row in of_versions]
+    said = {nested_value(r, "head"): nested_value(r, "process_graph_not_checked") for r in rows}
+    unread = [said[nested_value(version, "review", "head")] for version in versions]
     assert unread == [True, False, True, False]
 
 
@@ -249,6 +249,7 @@ def test_the_last_versions_process_graph_stops_the_load_only_if_it_cannot_be_che
         before = _pins(client, headers, project)
         outcome = _load_outcome(client, headers)
         if answer is CheckStatus.CANNOT_RUN:
+            assert (outcome["state"], outcome["project_id"]) == ("failed", None)
             assert "fails checks ['process:consistency']" in str(outcome["reason"])
             assert list(_reviews(api, library, "open")) == ["Version 4"]
             assert _pins(client, headers, project) == before
@@ -286,9 +287,7 @@ def test_a_version_checked_in_full_before_and_stopped_at_its_merge_keeps_its_che
 
     assert _run_ids(merged) == _run_ids(left)
     assert _process_checks(merged)[:2] == _REASONING
-    decisions = nested_value(merged, "decisions")
-    assert isinstance(decisions, list)
-    assert len(decisions) == 1
+    assert str(nested_value(merged, "decisions")).count("'decision_id'") == 1
 
 
 def test_an_omitted_version_exports_with_its_history_and_its_merge_graph_says_so(
@@ -303,7 +302,7 @@ def test_an_omitted_version_exports_with_its_history_and_its_merge_graph_says_so
         api, library = _library(client)
         version = _reviews(api, library)["Version 1"]
         assert nested_value(version, "conflict_check", "counts", "check") == 3
-        chosen = ItemSelection.parse(",".join((NOTES_ID, *_COPIES)))
+        chosen = ItemSelection.parse(",".join(f"id:{i}" for i in (NOTES_ID, *_COPIES)))
         name = "DMW library"
         export_items(
             api, project_name=name, selection=chosen, seed_directory=exported, with_history=True
@@ -326,4 +325,4 @@ def test_an_omitted_version_exports_with_its_history_and_its_merge_graph_says_so
         loaded = _reviews(api, project)
         assert [_process_checks(loaded[f"Version {n}"])[:2] for n in (1, 3)] == [_REASONING] * 2
         notes = api.item_file(str(api.item_reference(project, NOTES_ID)))
-    assert notes == _artifact(NOTES_ID, "Second.")
+    assert notes == _artifact(NOTES_ID, "Third.")

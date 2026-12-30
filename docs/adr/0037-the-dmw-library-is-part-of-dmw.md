@@ -311,8 +311,10 @@ converter shipped to every project.
     check is acknowledged with a note, and one that cannot run stops the load, so nothing is
     published. It shows that the graph was read as it then stands, not that it passed.
   - The core, the library's declaration and `items/` are checked as before.
-  - A run that left the check out says so: its process report holds one result, `process:run`
-    of kind `run`, `not_checked`. Until now `not_checked` named questions only. The merge sends
+  - A run that left out a check its change asks for says so: its process report holds one
+    result, `process:run` of kind `run`, `not_checked`. In a stored check run, `not_checked`
+    named questions only until now. A change that touches nothing in the graph has no process
+    report, as before. The merge sends
     no acknowledgement for it, since nothing is open. The review page and the review list say
     it beside the status.
   - Only the installation's own session, in its own project, can ask for this
@@ -329,11 +331,12 @@ converter shipped to every project.
     ([deploy.md](../deploy.md), "Roll back").
   - The last version's head comes from a later revision of its change set, or its run was
     stored before this amendment.
-- **After a last check that cannot run,** the installation's own project stays at a version whose
-  process graph was not read until a repaired release is started. A new start alone does not
-  help. No project is moved to it.
-- **The proof of every version is the gate's:** its one install of the shipped library checks the
-  process graph of each recorded version (`check_every_version`, which only code can give).
+- **After a last check that cannot run,** the installation's own project stays at the version
+  before it until a repaired release is started. A new start alone does not help. Where the load
+  had merged earlier versions, the process graph of that version was not read. No project is
+  moved to it.
+- **The proof of every version is the gate's:** its one install of the shipped library checks
+  each recorded version as its change asks (`check_every_version`, which only code can give).
 - **Undo:** `only_last_version_checks_process` goes from `ShippedDmwLibrary.load`, and every
   version is checked as its change asks again.
 

@@ -32,8 +32,6 @@ const shapes = (
   solutionCount: null,
 });
 
-const LEFT_OUT: CheckResult = { ...shapes("not_checked", []), checkId: "process:run", kind: "run" };
-
 const visibleText = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 const list = (results: readonly CheckResult[]) => renderToStaticMarkup(createElement(CheckResultList, { results }));
 const rollup = (report: CheckReport) => renderToStaticMarkup(createElement(CheckReportChip, { report }));
@@ -89,17 +87,15 @@ describe("check findings by severity (#236)", () => {
     async (language, status, words) => {
       await i18n.changeLanguage(language);
       const results = [shapes(status, [])];
-      const chip = (processResults: CheckReport["processResults"]) =>
-        visibleText(rollup({ status, summary: null, results, processResults })).trim();
-      const alone = i18n.t(`reviews.checks.status.${status}`);
-      const checks = { checkRunId: "fictional", status, results, processResults: [LEFT_OUT] };
-      const review = fictionalReview({ checks });
+      const processResults = [shapes("not_checked", [])];
+      const run = { checkRunId: "fictional", status, results, processResults, summary: null };
+      const chip = (processGraphNotChecked: boolean) => visibleText(rollup({ ...run, processGraphNotChecked })).trim();
+      const review = fictionalReview({ checks: { ...run, processGraphNotChecked: true } });
       const panel = visibleText(renderToStaticMarkup(createElement(ChecksPanel, { review })));
 
-      expect(chip([LEFT_OUT])).toBe(words);
-      // A run without the section, or with an unanswered question in it, says nothing of the kind.
-      expect(chip(null)).toBe(alone);
-      expect(chip([{ ...LEFT_OUT, checkId: "question@1", kind: "competency_question" }])).toBe(alone);
+      expect(chip(true)).toBe(words);
+      // The server's answer alone decides, never a result that is not checked.
+      expect(chip(false)).toBe(i18n.t(`reviews.checks.status.${status}`));
       expect(panel).toContain(words);
       expect(reviewLead(review, []).checks).toMatchObject({ total: 1, notChecked: 0 });
     },

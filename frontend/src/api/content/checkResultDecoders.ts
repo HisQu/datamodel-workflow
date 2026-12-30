@@ -74,13 +74,15 @@ export interface CheckRun {
   readonly results: readonly CheckResult[];
   /** The process graph's checks (process-governance.md PG-3); `null` if none ran. */
   readonly processResults: readonly CheckResult[] | null;
+  /** Module B's answer: the run left the process graph's checks out, so `status` covers only the rest. */
+  readonly processGraphNotChecked?: boolean;
 }
 
 /** A check run, as the review serves it and as a check step's `check_report` value holds it. */
 export function readCheckRun(value: unknown): CheckRun {
   const run = readObject(value, "check run");
-  const { status, results, processResults } = readCheckReport(run);
-  return { checkRunId: readString(run, "check_run_id"), status, results, processResults };
+  const { status, results, processResults, processGraphNotChecked = false } = readCheckReport(run);
+  return { checkRunId: readString(run, "check_run_id"), status, results, processResults, processGraphNotChecked };
 }
 
 /** A `check_report` value as a step reads it: a check run's, or a tool's that names no run, such as a consolidation's. */
@@ -90,6 +92,8 @@ export interface CheckReport {
   readonly summary: string | null;
   readonly results: readonly CheckResult[];
   readonly processResults: readonly CheckResult[] | null;
+  /** As `CheckRun`'s; a step's value names none. */
+  readonly processGraphNotChecked?: boolean;
 }
 
 export function readCheckReport(value: unknown): CheckReport {
@@ -99,6 +103,7 @@ export function readCheckReport(value: unknown): CheckReport {
     summary: report["summary"] === undefined ? null : readNullableString(report, "summary"),
     results: readCheckResults(report["results"]),
     processResults: readProcessResults(report),
+    processGraphNotChecked: report["process_graph_not_checked"] === true,
   };
 }
 

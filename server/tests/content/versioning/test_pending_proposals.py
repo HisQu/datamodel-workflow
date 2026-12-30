@@ -183,25 +183,16 @@ async def test_the_corpus_change_set_list_leaves_out_an_import_until_it_is_ready
     assert [record.change_set_id for record in await listed(state=None)] == [pending.change_set_id]
 
 
-@pytest.mark.parametrize(
-    ("before", "stop"),
-    [
-        (ProcessChecks.OMITTED, "_run_conflict_check"),
-        (ProcessChecks.OMITTED, "complete_proposal"),
-        (ProcessChecks.AS_TOUCHED, "complete_proposal"),
-    ],
-    ids=["half checked", "checked", "checked in full"],
-)
+@pytest.mark.parametrize("stop", ["run_checks", "_run_conflict_check", "complete_proposal"])
 async def test_a_retry_checks_as_it_asks_only_a_head_not_checked_in_full(
     content_module: ContentModule,
     content_records: InMemoryContentRecords,
     monkeypatch: pytest.MonkeyPatch,
-    before: ProcessChecks,
     stop: str,
 ) -> None:
-    """D-13 with ADR-0037, amendment 4: a proposal stopped between its check run and its conflict
-    check is checked anew, process checks left out as the retry asks; one that holds both keeps
-    them, a run with every process check from before included."""
+    """D-13 with ADR-0037, amendment 4: a proposal made with every process check, then retried
+    without. Stopped before its check run or its conflict check, it is checked anew as the retry
+    asks; holding both, it keeps both."""
     changes = content_module.project_change_sets
     project = ProjectId.generate()
     await content_module.project_content.open_project_content(project, EDITOR)
@@ -214,19 +205,22 @@ async def test_a_retry_checks_as_it_asks_only_a_head_not_checked_in_full(
         edits=[CreateItem(PromptContent(kind="prompt", name="Own", text="Fictional"))],
         admit_pins=admit_any_pins,
     )
-    owner = type(changes) if stop == "_run_conflict_check" else project_change_sets
+    owner = project_change_sets if stop == "complete_proposal" else type(changes)
     with monkeypatch.context() as patch:
         patch.setattr(owner, stop, Mock(side_effect=OSError("stop")))
         with pytest.raises(OSError, match="stop"):
-            await propose(process_checks=before)
-    (first,) = content_records.check_runs.runs
+            await propose()
+    before = [*content_records.check_runs.runs, *content_records.conflict_checks.runs]
+    kept = stop == "complete_proposal"
+    assert len(before) == ["run_checks", "_run_conflict_check", "complete_proposal"].index(stop)
 
     answered = await propose(process_checks=ProcessChecks.OMITTED)
 
     assert isinstance(answered, ChangeSetView)
     run = answered.check_run
     assert run is not None
-    assert (run == first) is (stop == "complete_proposal")
-    assert run.process_graph_not_checked is (before is ProcessChecks.OMITTED)
-    checked = content_records.conflict_checks
-    assert await checked.latest_for(run.change_set_id, run.version.commit) is not None
+    assert run.process_graph_not_checked is not kept
+    conflicts = content_records.conflict_checks
+    conflict_check = await conflicts.latest_for(run.change_set_id, run.version.commit)
+    assert conflict_check is not None
+    assert ([run, conflict_check] == before) is kept

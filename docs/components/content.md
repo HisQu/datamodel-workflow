@@ -1013,7 +1013,7 @@ HTTP (`dmw.api.routes.content`), all behind module A's session.
 | `GET /content/documents/{document id}/latest` (reference and corpus version) | `read_project` in the document's project |
 | `GET /projects/{project}/content` · `…/content/versions` · `…/content/items?version=…` · `GET /content/items/{version ref}` | `read_project` |
 | `POST /projects/{project}/content` (open it: the first, empty data model version if there is none yet) | `propose_change` |
-| `POST /projects/{project}/content/change-sets` (open with edits = propose) · `GET …/change-sets?state=…` | `propose_change`, and for `process_checks` the installation's own load · `read_project` |
+| `POST /projects/{project}/content/change-sets` (open with edits = propose) · `GET …/change-sets?state=…` | `propose_change`, and for `process_checks` other than the default the installation's own load · `read_project` |
 | `GET /content/change-sets/{id}` (record, head, diff, latest check run for the head) | `read_project` |
 | `POST /content/change-sets/{id}/commits` · `/resubmit` · `/reopen` · `/checks` | `propose_change` |
 | review, decisions (approve, request changes, scrap), merge, conflict checks, comments and issues | see [reviews.md](reviews.md#provided-interface); deciding needs `review_change` on a touched item, and a merge needs every touched item's curator (R-2) |

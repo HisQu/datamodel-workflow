@@ -42,6 +42,8 @@ describe("a check run's process section", () => {
     // is null when the process graph was not checked.
     expect(readCheckRun({ check_run_id: "run", status: "pass", results: [], process: null }).processResults).toBeNull();
     expect(readCheckRun({ check_run_id: "run", status: "pass", results: [] }).processResults).toBeNull();
+    const leftOut = { check_run_id: "run", status: "pass", results: [], process_graph_not_checked: true };
+    expect(readCheckRun(leftOut).processGraphNotChecked).toBe(true);
   });
 });
 

@@ -12,7 +12,6 @@ from fastapi.testclient import TestClient
 
 from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
-from dmw.kernel.ids import ProjectId
 from tests.accounts.support import CREATOR_CURATES_NOTHING
 from tests.api.account_signup import verify_and_approve
 from tests.api.project_groups import curate_kind, project_group_id
@@ -430,8 +429,6 @@ def test_nobody_but_the_installations_load_chooses_a_proposals_process_checks(
     refused = client.post(path, headers=administrator, json={**body, "process_checks": selection})
 
     _assert_problem(refused, 403, "permission_denied")
-    changes = client.app_state["application_resources"].content.project_change_sets
-    assert client.portal is not None
-    keyed = client.portal.call(changes.keyed_change_set, ProjectId.parse(project), "fictional-key")
-    assert keyed is None
+    content = client.get(f"/api/projects/{project}/content", headers=administrator)
+    assert content.status_code == 404, "the first write, before any change set or key, is not made"
     assert client.post(path, headers=administrator, json=body).status_code == 201

@@ -70,7 +70,8 @@ class CheckKind(StrEnum):
     """Data checked on its own with the model: the shapes must report what it expects."""
     RUN = "run"
     """The run as a whole: the one `cannot_run` result of a run refused before any check
-    ran, such as one that asks for more checks than a run may hold."""
+    ran, such as one that asks for more checks than a run may hold; or module B's one
+    `not_checked` result of process checks left out."""
 
 
 class CheckStatus(StrEnum):
