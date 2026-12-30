@@ -23,7 +23,6 @@ from dmw.threads.preparation.step_catalogue.upstream_proposal_catalogue import (
     MOVED_MARK,
     NOTHING_UPSTREAM,
     PROPOSE_UPSTREAM_CHANGE,
-    PROPOSED_CHANGE_SET_INPUT,
     PULL_REQUEST_OUTPUT,
 )
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
@@ -67,7 +66,6 @@ class UpstreamProposalEffects:
             self._log,
             turn,
             request,
-            input_name=PROPOSED_CHANGE_SET_INPUT,
         )
         actor = UserId.parse(reviewed.author.user_id)
         await require_tool_permission(self._permission, turn, PROPOSE_UPSTREAM_CHANGE, actor)

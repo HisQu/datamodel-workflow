@@ -15071,6 +15071,27 @@
         "title": "OpenFindingsBody",
         "type": "object"
       },
+      "OpenInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "filled_by": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "The listed entry whose output fills it while that entry is picked too; null when only a person can give it.",
+            "title": "Filled By"
+          },
+          "label": {
+            "description": "Its label in the reader's language.",
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": ["label", "filled_by"],
+        "title": "OpenInputBody",
+        "type": "object"
+      },
       "OpenRoundBody": {
         "additionalProperties": false,
         "properties": {
@@ -21520,10 +21541,24 @@
           },
           "entry": {"title": "Entry", "type": "integer"},
           "kind": {"$ref": "#/components/schemas/PickedKind"},
+          "open_inputs": {
+            "description": "The inputs the saved Workflow asks for at its start, each unless the entry that fills it is picked too.",
+            "items": {"$ref": "#/components/schemas/OpenInputBody"},
+            "title": "Open Inputs",
+            "type": "array"
+          },
           "preview": {
             "description": "The start of a reply's first message; empty for a step.",
             "title": "Preview",
             "type": "string"
+          },
+          "step": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The step version it ran; null for a reply.",
+            "title": "Step"
           },
           "step_key": {
             "anyOf": [
@@ -21532,9 +21567,23 @@
             ],
             "description": "The step key it ran under; null for a reply.",
             "title": "Step Key"
+          },
+          "tool": {
+            "description": "Whether the step is a tool's; its `kind` is `step_turn`.",
+            "title": "Tool",
+            "type": "boolean"
           }
         },
-        "required": ["entry", "kind", "step_key", "preview", "default_start"],
+        "required": [
+          "entry",
+          "kind",
+          "tool",
+          "step_key",
+          "step",
+          "preview",
+          "default_start",
+          "open_inputs"
+        ],
         "title": "SaveCandidateBody",
         "type": "object"
       },
@@ -62223,7 +62272,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`request_validation_failed`, `invalid_value` (a pick is not a finished step) or `definition_invalid` (for example a required input no picked step produced)."
+            "description": "`request_validation_failed`, `invalid_value` (a pick is not a finished step) or `definition_invalid` (for example a review whose reviewed step is not picked)."
           },
           "500": {
             "content": {
@@ -62248,6 +62297,18 @@
             "name": "thread_id",
             "required": true,
             "schema": {"title": "Thread Id", "type": "string"}
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
+            }
           }
         ],
         "responses": {

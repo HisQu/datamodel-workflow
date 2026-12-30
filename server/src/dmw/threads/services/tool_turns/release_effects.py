@@ -107,9 +107,7 @@ class ReleaseEffects:
     ) -> tuple[ReleaseRequestValue, UserId]:
         """The request as the review step's answer confirmed it, and who confirmed it, if they
         may still make releases."""
-        found = await authorizing_answer(
-            self._storage, self._log, turn, request, CONFIRMED_REQUEST_INPUT
-        )
+        found = await authorizing_answer(self._storage, self._log, turn, request)
         result = found.answer.result if found is not None else None
         if (
             found is None

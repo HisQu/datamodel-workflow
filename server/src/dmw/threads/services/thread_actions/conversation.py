@@ -488,6 +488,6 @@ class Conversation:
             return proposed, False
         if result is not None:
             result = await check_human_output(
-                context.content, result, maximum_items=self._maximum_output_items
+                context.content, request, result, maximum_items=self._maximum_output_items
             )
         return result, False

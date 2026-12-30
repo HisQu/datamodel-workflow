@@ -459,11 +459,11 @@ from them as one change set, for review like any other.
 
 - **Input:** the Thread, `saved_at` (an entry number on its path), a name and description,
   and the picked entries in path order, each with its `key` (optional) and `start`
-  (`automatic` or `on_request`, required: W-7). An entry is a `turn_requested` that
-  finished `completed`, or a `human_step_requested` that was answered, at or before
-  `saved_at`.
-- **Steps:** a step turn or human step pins the step version it ran (`versions_used.step`,
-  or the request's step). A `reply` turn (free conversation, FR-WF-4) becomes a new
+  (`automatic` or `on_request`, required: W-7). An entry is a `turn_requested`, or a
+  `tool_turn_requested` with a step, that finished `completed`, or a `human_step_requested`
+  that was answered, at or before `saved_at`.
+- **Steps:** a step turn, tool step or human step pins the step version it ran (`versions_used.step`,
+  or the request's step), once the project may name it; otherwise `resource_not_found`. A `reply` turn (free conversation, FR-WF-4) becomes a new
   `prompt` whose text is the messages the turn covered, in order, with `{` escaped before
   placeholder names (W-2), and a new agent `step` pinning it: text output, the turn's DMW
   tools, `session: thread`, compaction `none@1`, capabilities `text`, and `tools` if it
@@ -472,10 +472,22 @@ from them as one change set, for review like any other.
   step name, made unique.
 - **Input bindings** come from what each turn actually used: a placeholder filled from an
   input entry (`versions_used.placeholders[].input_entry`) binds the step's slot to the
-  picked step that produced that entry (`step_output` → `result`, `turn_finished` →
-  `answer`, `human_input` → the part the slot accepts). An input from an entry that is not
-  picked stays unbound; if the slot is required, the proposal fails with
-  `definition_invalid` naming it, and nothing is written.
+  picked step that produced that entry (an agent's `step_output` → `result`, a tool step's →
+  the output's own name, `turn_finished` → `answer`, `human_input` → the part the slot
+  accepts). A tool step's input binds to the part its run read, as the runner read it on the
+  path before the request.
+- **Open inputs:** An input of a picked step that no picked step fills is left open. A
+  required one that its step gives no default for becomes an input of the Workflow (W-7). An
+  input no person can give at the start is refused, not asked for: a review's subject, the
+  release that a part of it continues, a slot that takes no value, and a ranking that picks
+  few-shot examples, whatever else reads it. So is a required slot whose step declares its
+  input optional. Where its maker is not picked, the proposal fails with
+  `definition_invalid`, and nothing is written. The Workflow stores its inputs only where a
+  required slot is open, at most 60 (`invalid_value`, rule `too_many_inputs`). No value or
+  choice given in the Run is kept (PRV-198). A built-in tool that acts on a person's answer,
+  such as a merge, a release or the run of a confirmed plan (`ANSWERED_INPUTS`), is saved only
+  wired to the person's step that gave it, else refused with `invalid_value`; so is one whose
+  step names a fixed item there.
 - **Links:** the Workflow's `derived_from` is `<thread>#<saved_at>` (W-7). The change set
   records its **origin**: the Thread entry refs it was saved from, shown in the review and
   used for its discussion (R-7). Pinned versions keep the Thread's exact versions (NFR-16).
@@ -505,7 +517,7 @@ Additions to `dmw.content` (same conventions as [content.md](content.md#provided
 | `conflicts.run_conflict_check` | change set | `ConflictCheckRun` for its head | not found |
 | `discussions.comment` · `open_issue` · `resolve_issue` · `reopen_issue` | project, subject, text, actor; expected revision | `Comment`, `Issue` | not found, `content_version_conflict`, `illegal_state_transition` |
 | `discussions.discussion_of` | project, subjects | comments and issues, oldest first | `invalid_value` |
-| `threads.workflow_saving.save_offer` (module C) | Thread | `SaveOffer`: the entry the save is made at, and every entry it accepts as a step (R-8) | not found |
+| `threads.workflow_saving.save_offer` (module C) | Thread | `SaveOffer`: the entry the save is made at, and every entry it accepts as a step, each with the inputs the Workflow would ask for (R-8) | not found |
 | `threads.workflow_saving.save_as_workflow` (module C) | Thread, picks, name, actor | `SavedWorkflow`: change-set view, steps with keys and pins, created items | `invalid_value`, `definition_invalid`, not found |
 
 HTTP, all behind module A's session:

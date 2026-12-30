@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     from dmw.content.public.process import ItemSelector
     from dmw.threads.domain.settings import ThreadBindings
 
+PROJECT: Final = ProjectId.generate()
 CHANGE_SET: Final = ChangeSetId.generate()
 HEAD: Final = GitObjectId("a" * 40)
 CONTENT_VERSION: Final = CollectionVersionRef(
@@ -102,7 +103,7 @@ def _content(head: GitObjectId = HEAD) -> ContentModule:
         str(MODULE): (ProjectItemKind.ONTOLOGY_MODULE, MODULE_CONTENT),
     }
 
-    async def change_set_view(change_set_id: ChangeSetId) -> SimpleNamespace:
+    async def change_set(change_set_id: ChangeSetId) -> SimpleNamespace:
         assert change_set_id == CHANGE_SET
         items = (
             _diff(question, ADDED.item_id, FileChangeKind.ADDED, new=ADDED),
@@ -113,6 +114,10 @@ def _content(head: GitObjectId = HEAD) -> ContentModule:
         )
         return SimpleNamespace(diff=SimpleNamespace(head=head, items=items))
 
+    def reads_for(project_id: ProjectId) -> SimpleNamespace:
+        assert project_id == PROJECT
+        return SimpleNamespace(change_set=change_set)
+
     async def item_value(version: CollectionVersionRef, selector: ItemSelector) -> ItemValue:
         assert version == CONTENT_VERSION
         reference = str(getattr(selector, "version", ""))
@@ -122,7 +127,7 @@ def _content(head: GitObjectId = HEAD) -> ContentModule:
     return cast(
         "ContentModule",
         SimpleNamespace(
-            project_change_sets=SimpleNamespace(change_set_view=change_set_view),
+            reads_for=reads_for,
             process_items=SimpleNamespace(item_value=item_value),
         ),
     )
@@ -152,7 +157,9 @@ REMOVED_ITEM: Final[dict[str, JsonValue]] = {
 async def test_a_given_change_set_carries_its_items_at_the_recorded_head() -> None:
     """Spec: helper C, 2 Nov: a removed item keeps the content it had before it was removed,
     so a report can say which question was dropped."""
-    value = await change_set_with_items(_content(), CONTENT_VERSION, _given(), kinds=None)
+    value = await change_set_with_items(
+        _content(), CONTENT_VERSION, _given(), project_id=PROJECT, kinds=None
+    )
 
     expected: dict[str, JsonValue] = {
         **_given(),
@@ -179,6 +186,7 @@ async def test_only_the_kinds_the_input_holds_are_sent() -> None:
         _content(),
         CONTENT_VERSION,
         _given(),
+        project_id=PROJECT,
         kinds=frozenset({ProjectItemKind.COMPETENCY_QUESTION}),
     )
 
@@ -212,7 +220,11 @@ def test_a_change_set_input_names_the_kinds_it_holds_by_their_classes() -> None:
 async def test_a_change_set_that_moved_on_is_refused() -> None:
     with pytest.raises(DmwError) as refused:
         await change_set_with_items(
-            _content(head=GitObjectId("e" * 40)), CONTENT_VERSION, _given(), kinds=None
+            _content(head=GitObjectId("e" * 40)),
+            CONTENT_VERSION,
+            _given(),
+            project_id=PROJECT,
+            kinds=None,
         )
 
     assert refused.value.code is ErrorCode.CONTENT_VERSION_CONFLICT

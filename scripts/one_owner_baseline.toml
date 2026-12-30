@@ -116,12 +116,6 @@ reason = "The preflight splits a pin at '@' for its item. Owner: B ontology upgr
 
 [[sites]]
 rule = "version-reference"
-path = "server/src/dmw/threads/domain/recording_mapping.py"
-count = 1
-reason = "VERSION_REFERENCE, a local regex the recording mapping and imports.py's payload scan use. Owner: C recordings."
-
-[[sites]]
-rule = "version-reference"
 path = "server/src/dmw/threads/persistence/threads.py"
 count = 1
 reason = "The thread store splits the workflow reference at '@' for its item. Owner: C persistence."
@@ -136,7 +130,7 @@ reason = "Two StringConstraints(pattern=) copies of the syntax in the connector 
 rule = "version-reference"
 path = "server/src/dmw/threads/services/thread_actions/imports.py"
 count = 1
-reason = "Imports split a recorded reference at '@'. Owner: C thread actions, with recording_mapping.py."
+reason = "Imports split a recorded reference at '@'. Owner: C thread actions."
 
 # docker-labels (batch 19, F61): the creators that don't label through docker_labels.py, counted
 # at ab53a3709. Compose takes its labels from its files, so each compose up stays listed with why.

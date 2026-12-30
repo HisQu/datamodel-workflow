@@ -15580,6 +15580,19 @@ export interface components {
             /** Unchecked Question Ids */
             unchecked_question_ids?: string[];
         };
+        /** OpenInputBody */
+        OpenInputBody: {
+            /**
+             * Filled By
+             * @description The listed entry whose output fills it while that entry is picked too; null when only a person can give it.
+             */
+            filled_by: number | null;
+            /**
+             * Label
+             * @description Its label in the reader's language.
+             */
+            label: string;
+        };
         /** OpenRoundBody */
         OpenRoundBody: {
             /**
@@ -19647,15 +19660,30 @@ export interface components {
             entry: number;
             kind: components["schemas"]["PickedKind"];
             /**
+             * Open Inputs
+             * @description The inputs the saved Workflow asks for at its start, each unless the entry that fills it is picked too.
+             */
+            open_inputs: components["schemas"]["OpenInputBody"][];
+            /**
              * Preview
              * @description The start of a reply's first message; empty for a step.
              */
             preview: string;
             /**
+             * Step
+             * @description The step version it ran; null for a reply.
+             */
+            step: string | null;
+            /**
              * Step Key
              * @description The step key it ran under; null for a reply.
              */
             step_key: string | null;
+            /**
+             * Tool
+             * @description Whether the step is a tool's; its `kind` is `step_turn`.
+             */
+            tool: boolean;
         };
         /**
          * SaveIntent
@@ -55626,7 +55654,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `request_validation_failed`, `invalid_value` (a pick is not a finished step) or `definition_invalid` (for example a required input no picked step produced). */
+            /** @description `request_validation_failed`, `invalid_value` (a pick is not a finished step) or `definition_invalid` (for example a review whose reviewed step is not picked). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -55651,7 +55679,9 @@ export interface operations {
     save_candidates_api_threads__thread_id__workflow_saves_candidates_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string | null;
+            };
             path: {
                 thread_id: string;
             };

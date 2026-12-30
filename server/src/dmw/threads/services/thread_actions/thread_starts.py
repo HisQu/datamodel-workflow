@@ -35,7 +35,6 @@ from dmw.threads.preparation.wiring_facts import available_types, entry_types
 from dmw.threads.services.thread_actions.fork_planning import (
     ForkPlanning,
     ForkRequest,
-    invalid_binding,
 )
 from dmw.threads.services.thread_actions.run_admission import RunAdmission
 from dmw.threads.services.thread_actions.start_settings import (
@@ -46,6 +45,7 @@ from dmw.threads.services.thread_actions.start_values import (
     checked_start_values,
     read_builtin_inputs,
 )
+from dmw.threads.services.thread_log.guards import invalid_binding
 from dmw.threads.services.thread_log.log import EntryDraft
 
 if TYPE_CHECKING:
@@ -394,9 +394,7 @@ class ThreadStarts:
 
     async def check_content_version(self, project_id: ProjectId, content_version: str) -> None:
         """`content_version` is a version of this project's own content."""
-        content = await self._context.content.project_content.project_content(project_id)
-        if content.collection_id != CollectionVersionRef.parse(content_version).collection_id:
-            raise invalid_binding(field="content_version", rule="is not this project's content")
+        await self._context.outlines.require_own_content(project_id, content_version)
 
     async def check_bindings(
         self, project_id: ProjectId, bindings: ThreadBindings, *, reader: UserId

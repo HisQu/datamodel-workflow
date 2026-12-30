@@ -13,7 +13,7 @@ from tests.api.account_signup import signed_in_invitee
 from tests.api.routes.threads.test_requested_builtin_turns import api_world
 from tests.api.threads_setup import accept_turn, connected_connector, message, receive_until
 from tests.e2e.run_actions_world import _annotated
-from tests.e2e.save_offer_world import checked_run
+from tests.e2e.save_offer_world import checked_run, hand_filled_run, saved_questions
 from tests.support import at, each
 from tests.threads.fictional_threads import finished_payload
 
@@ -60,11 +60,28 @@ def _saved(world: ApiWorld, thread_id: str, saved_at: object, entry: object) -> 
     )
 
 
-def test_a_run_of_one_tool_step_does_not_offer_a_save(api_world: ApiWorld) -> None:
-    thread_id = checked_run(api_world)
+def test_a_run_that_did_nothing_yet_does_not_offer_a_save(api_world: ApiWorld) -> None:
+    thread_id = str(api_world.thread_id)
 
     assert _refusal(api_world, thread_id) == "nothing_to_save"
     assert _candidates(api_world, thread_id)["candidates"] == []
+
+
+def test_a_run_offers_its_tool_step_and_saves_it_pinned(api_world: ApiWorld) -> None:
+    thread_id = checked_run(api_world)
+
+    assert _refusal(api_world, thread_id) is None
+    offer = _candidates(api_world, thread_id)
+    (step,) = each(offer, "candidates")
+    assert (at(step, "kind"), at(step, "tool"), at(step, "step_key")) == (
+        "step_turn",
+        True,
+        "checks",
+    )
+    saved = _saved(api_world, thread_id, offer["saved_at"], at(step, "entry"))
+    assert saved.status_code == 201, saved.text
+    (pinned,) = each(saved.json(), "steps")
+    assert at(pinned, "step") == at(step, "step")
 
 
 def test_a_run_offers_its_agents_step_and_saves_it_pinned(api_world: ApiWorld) -> None:
@@ -96,9 +113,12 @@ def test_a_run_offers_its_agents_step_and_saves_it_pinned(api_world: ApiWorld) -
     assert step == {
         "entry": at(step, "entry"),
         "kind": "step_turn",
+        "tool": False,
         "step_key": "annotate",
+        "step": at(step, "step"),
         "preview": "",
         "default_start": "on_request",
+        "open_inputs": [],
     }
     empty = _saved(world, thread_id, offer["saved_at"], at(asked.json(), "number"))
     assert (empty.status_code, at(empty.json(), "code")) == (422, "invalid_value"), empty.text
@@ -107,7 +127,27 @@ def test_a_run_offers_its_agents_step_and_saves_it_pinned(api_world: ApiWorld) -
     entries = world.client.get(f"{run}/entries", headers=world.headers).json()
     (ran,) = (e for e in each(entries, "entries") if at(e, "number") == at(step, "entry"))
     (pinned,) = each(saved.json(), "steps")
-    assert at(pinned, "step") == at(ran, "payload", "step")
+    assert at(pinned, "step") == at(step, "step") == at(ran, "payload", "step")
+
+
+def test_the_list_names_what_a_save_would_ask_for_in_the_readers_language(
+    api_world: ApiWorld,
+) -> None:
+    thread_id = hand_filled_run(api_world)
+    german = {**api_world.headers, "Accept-Language": "de"}
+    path = f"/api/threads/{thread_id}/workflow-saves/candidates"
+    listed = api_world.client.get(path, headers=german).json()
+    write, compare = each(listed, "candidates")
+
+    assert at(write, "open_inputs") == []
+    assert at(compare, "open_inputs") == [
+        {"label": "Schwerpunkt", "filled_by": None},
+        {"label": "Notiz", "filled_by": at(write, "entry")},
+    ]
+    saved = _saved(api_world, thread_id, at(listed, "saved_at"), at(compare, "entry"))
+    assert saved.status_code == 201, saved.text
+    asked = saved_questions(api_world, api_world.project_id)
+    assert asked == {"Save as Workflow: Fictional marking": ["compare.focus", "compare.note"]}
 
 
 def test_who_may_not_read_the_run_is_answered_as_by_the_run(api_world: ApiWorld) -> None:

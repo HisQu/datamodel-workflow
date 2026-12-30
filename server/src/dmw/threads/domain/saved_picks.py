@@ -11,6 +11,7 @@ from dmw.content.public.process import StepStart, ToolPermissions
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload
 from dmw.threads.domain.message_entries import MessagePayload
+from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import (
     StepOutputPayload,
     TurnFinishedPayload,
@@ -21,6 +22,7 @@ from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping, Sequence
 
+    from dmw.content.public.process import PlannedInput
     from dmw.threads.domain.entries import ThreadEntry
 
 _PREVIEW_CHARACTERS: Final = 80
@@ -53,11 +55,25 @@ class PickedEntry:
     input_entries: Mapping[str, int]
     """Per placeholder (agent) or slot (human), the entry its input came from."""
     produced: Mapping[int, str]
-    """Entry number → kind of each entry this pick produced."""
+    """Entry number → kind of each entry this pick produced; a tool step's output by its name."""
+    tool: bool = False
+    """A tool step, which the list keeps under `STEP_TURN` for pages opened before it had any."""
+    parts: Mapping[str, str] | None = None
+    """A tool step's inputs by the part each was read from: a step output's own name, and any
+    other once the runner's reading named it (`input_parts.parts_read`)."""
     covered_texts: tuple[str, ...] = ()
     dmw_tools: tuple[str, ...] = ()
     item_tools: tuple[str, ...] = ()
     """The tool versions the reply turn could run with `run_tool` (W2-6)."""
+
+
+@dataclass(frozen=True, slots=True)
+class OpenInput:
+    """An input the saved Workflow asks for at its start while no picked entry fills it."""
+
+    planned: PlannedInput
+    filled_by: int | None
+    """The listed entry whose output fills it while that entry is picked too."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,10 +82,14 @@ class SaveCandidate:
 
     entry_number: int
     kind: PickedKind
+    tool: bool
     step_key: str | None
     preview: str
     """The start of a reply's first message; empty for a step."""
     default_start: StepStart
+    step: str | None
+    """The step version it ran; `None` for a reply."""
+    open_inputs: tuple[OpenInput, ...]
 
 
 @dataclass(slots=True)
@@ -82,12 +102,14 @@ class _PathIndex:
         """Take the path's next entry; the request it settles, if it settles one."""
         self.by_number[entry.number] = entry
         payload = entry.payload
-        if isinstance(payload, StepOutputPayload | TurnFinishedPayload):
+        if isinstance(payload, StepOutputPayload | TurnFinishedPayload | ToolTurnFinishedPayload):
             self.turn_entries.setdefault(payload.turn_id, []).append(entry)
         elif isinstance(payload, HumanInputPayload):
             self.answers[payload.answers_entry] = entry
             return payload.answers_entry
-        return payload.request_entry if isinstance(payload, TurnFinishedPayload) else None
+        if isinstance(payload, TurnFinishedPayload | ToolTurnFinishedPayload):
+            return payload.request_entry
+        return None
 
 
 def read_picks(
@@ -109,21 +131,26 @@ def read_picks(
     return tuple(_picked(index, pick) for pick in picks)
 
 
-def save_candidates(path: Sequence[ThreadEntry]) -> tuple[SaveCandidate, ...]:
+def accepted_entries(path: Iterable[ThreadEntry]) -> tuple[PickedEntry, ...]:
     """Every entry of the path the save accepts as a step (R-8), in path order."""
     accepted = {read.pick.entry_number: read for read in _accepted(path)}
-    return tuple(
-        SaveCandidate(
-            entry_number=read.pick.entry_number,
-            kind=read.kind,
-            step_key=read.step_key,
-            preview=next(iter(read.covered_texts), "")[:_PREVIEW_CHARACTERS],
-            # A person step costs nothing, so it starts by itself unless changed (W-11).
-            default_start=(
-                StepStart.AUTOMATIC if read.kind is PickedKind.HUMAN_STEP else StepStart.ON_REQUEST
-            ),
-        )
-        for _, read in sorted(accepted.items())
+    return tuple(read for _, read in sorted(accepted.items()))
+
+
+def save_candidate(read: PickedEntry, open_inputs: tuple[OpenInput, ...]) -> SaveCandidate:
+    """An accepted entry as the save dialog lists it."""
+    return SaveCandidate(
+        entry_number=read.pick.entry_number,
+        kind=read.kind,
+        tool=read.tool,
+        step_key=read.step_key,
+        step=read.step,
+        preview=next(iter(read.covered_texts), "")[:_PREVIEW_CHARACTERS],
+        # A person step costs nothing, so it starts by itself unless changed (W-11).
+        default_start=(
+            StepStart.AUTOMATIC if read.kind is PickedKind.HUMAN_STEP else StepStart.ON_REQUEST
+        ),
+        open_inputs=open_inputs,
     )
 
 
@@ -158,6 +185,8 @@ def _read(index: _PathIndex, pick: WorkflowPick) -> PickedEntry | str:
     payload = entry.payload if entry is not None else None
     if isinstance(payload, TurnRequestedPayload):
         return _turn(index, pick, payload)
+    if isinstance(payload, ToolTurnRequestedPayload) and payload.step is not None:
+        return _tool_step(index, pick, payload)
     if isinstance(payload, HumanStepRequestedPayload):
         return _human_step(index, pick, payload)
     return f"Entry {pick.entry_number} is not a turn or a human step on the path."
@@ -207,9 +236,46 @@ def _turn(
         input_entries={
             use.placeholder: use.input_entry
             for use in payload.versions_used.placeholders
-            if use.source == "input" and use.input_entry is not None
+            if use.input_entry is not None
         },
         produced=produced,
+    )
+
+
+def _tool_step(
+    index: _PathIndex, pick: WorkflowPick, payload: ToolTurnRequestedPayload
+) -> PickedEntry | str:
+    """A completed tool step pins its step."""
+    made = index.turn_entries.get(payload.turn_id, [])
+    if not any(
+        isinstance(item.payload, ToolTurnFinishedPayload)
+        and item.payload.outcome is TurnOutcome.COMPLETED
+        for item in made
+    ):
+        return f"Entry {pick.entry_number} is a tool step that did not complete."
+    read = {
+        use.input: use.input_entry
+        for use in payload.versions_used.inputs
+        if use.input_entry is not None
+    }
+    sources = {name: index.by_number.get(number) for name, number in read.items()}
+    return PickedEntry(
+        pick=pick,
+        kind=PickedKind.STEP_TURN,
+        tool=True,
+        step=payload.step,
+        step_key=payload.step_key,
+        input_entries=read,
+        produced={
+            item.number: item.payload.part
+            for item in made
+            if isinstance(item.payload, StepOutputPayload)
+        },
+        parts={
+            name: source.payload.part
+            for name, source in sources.items()
+            if source is not None and isinstance(source.payload, StepOutputPayload)
+        },
     )
 
 

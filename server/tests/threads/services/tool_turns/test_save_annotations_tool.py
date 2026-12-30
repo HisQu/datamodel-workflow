@@ -105,7 +105,7 @@ def _content(
             document=CorpusDocument(reference.item_id, "10300115", {}, TEXT, root),
         )
 
-    async def change_set_view(change_set_id: ChangeSetId) -> SimpleNamespace:
+    async def change_set(change_set_id: ChangeSetId) -> SimpleNamespace:
         assert change_set_id == CHANGE_SET
         items = tuple(
             ItemDiff(
@@ -132,11 +132,14 @@ def _content(
         looked_up.append(client_key)
         return keyed
 
+    def reads_for(project_id: ProjectId) -> SimpleNamespace:
+        assert project_id == PROJECT
+        return SimpleNamespace(change_set=change_set)
+
     content = SimpleNamespace(
         corpora=SimpleNamespace(open_document=open_document),
-        project_change_sets=SimpleNamespace(
-            change_set_view=change_set_view, keyed_change_set=keyed_change_set
-        ),
+        reads_for=reads_for,
+        project_change_sets=SimpleNamespace(keyed_change_set=keyed_change_set),
         process_items=SimpleNamespace(open_artifact=open_artifact),
     )
     return cast("ContentModule", content), looked_up

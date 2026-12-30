@@ -19,6 +19,7 @@ from dmw.content.public.process import (
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
+from dmw.threads.preparation.tool_values import slots_read
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -107,9 +108,9 @@ def _attempt_values(
     }
     recorded = payload.run.inputs
     slots = {
-        source.input: recorded[name].value
-        for name, source in definition.inputs.items()
-        if isinstance(source, InputSource) and name in given and name in recorded
+        slot: recorded[name].value
+        for name, slot in slots_read(definition).items()
+        if name in given and name in recorded
     }
     return {**payload.run.parameters, **slots}
 

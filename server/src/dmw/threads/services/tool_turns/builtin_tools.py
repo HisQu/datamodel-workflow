@@ -447,7 +447,9 @@ async def _save_annotations(
 
 _CONTENT_TOOLS: Final[Mapping[BuiltinToolRef, _ContentTool]] = MappingProxyType(
     {
-        RUN_CHECKS: lambda content, _turn, request: check_outputs(content, request),
+        RUN_CHECKS: lambda content, turn, request: check_outputs(
+            content, request, project_id=turn.project_id
+        ),
         CHECK_ANNOTATIONS: lambda content, _turn, request: annotation_check_outputs(
             content, request
         ),

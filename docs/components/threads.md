@@ -673,6 +673,11 @@ R2, K-01; F70). See [As built: the chat is for the agent](#as-built-the-chat-is-
   it, and only they may complete a stopped import. To anyone else, until the import has written
   its Run's record, and where that Run is found removed before writing, it is 409
   `resource_already_exists`, reason `recording_imported`, and nothing is written.
+- **Versions on a path.** The content version a path's Workflow is read at is its project's own
+  (`OutlineReader.path_planned`). A step a save pins is one the project may name. A person
+  step's translations are read only from the step its Workflow has there (T-1b). An import
+  checks every version, in either form of a Git object ID. In each of these, a version the
+  project may not name is answered as one that never was.
 - A fork point may not lie inside an open turn on the path (`invalid_fork_point`):
   people fork at an output or a message.
 - With another Workflow version, `fork_origin` records the step key to continue with;
@@ -1427,10 +1432,14 @@ ADR-0022 proposes bounded server jobs and leaves the runtime seam to a spec chan
 
 Module C checks a human answer before appending it (T-8). A review keeps the input
 slot's output kind, document versions, label-list version and instance-data model
-version; a review without that structured input is refused. Instance data runs
-through B's existing instance-data checker: data model terms,
-triples and the pinned version's SHACL shapes. Evidence must match the quoted text
-and half-open code-point offsets in its frozen document and segment. Annotation
+version; a review without that structured input is refused. Those versions are
+compared before anything the result names is opened, for an answer and for the edited
+result of a talk (F105): any other version gets that one refusal. The project's present
+library pins are not asked, so an older Run is still answered. A text or choice step
+takes no result. A review of a change set keeps that change set; only its head may
+differ, as a saved edit moves it. Instance data runs through B's existing instance-data
+checker: data model terms, triples and the pinned version's SHACL shapes. Evidence must
+match the quoted text and half-open code-point offsets in its frozen document and segment. Annotation
 edits use the existing annotation checker and the same exact-span check.
 
 A refusal is `output_invalid`, with indexed `problems`; no answer is appended and

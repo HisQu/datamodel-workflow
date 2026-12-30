@@ -11,9 +11,20 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.process.tools import parse_tool
-from dmw.content.public.process import FewShotExamplesSelector, PromptContent, StepContent
-from dmw.content.public.project import FewShotExampleContent, OntologyModuleContent
+from dmw.content.public.process import (
+    FewShotExamplesSelector,
+    PromptContent,
+    StepContent,
+    StepStart,
+    StepUse,
+)
+from dmw.content.public.project import (
+    FewShotExampleContent,
+    OntologyModuleContent,
+    ProjectItemKind,
+)
 from dmw.kernel.refs import VersionRef
+from dmw.threads import WorkflowPick
 from dmw.threads.domain.entries import ProblemPayload
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import PlaceholderUse, TurnRequestedPayload
@@ -28,6 +39,7 @@ from dmw.threads.preparation.prompt_parts import FilledPart
 from tests.content.mongo_support import mongo_test_settings
 from tests.content.process.test_process_item_formats import TOOL_FILE
 from tests.support import at
+from tests.threads.fictional_threads import finished_payload
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, use, workflow
 from tests.threads.support import threads_settings_toml
@@ -41,6 +53,7 @@ if TYPE_CHECKING:
 
     from dmw.content.public.project import ItemContent
     from dmw.kernel.config import DmwSettings
+    from dmw.kernel.ids import ThreadId
     from dmw.kernel.refs import CollectionVersionRef
     from dmw.threads import LoadedThread
     from tests.threads.support import World
@@ -122,6 +135,30 @@ async def _start(world: World, pipeline: str, version: CollectionVersionRef) -> 
         actor=world.host,
         client_key="few-shot",
     )
+
+
+async def _wires_once_saved(
+    world: World, thread_id: ThreadId
+) -> dict[str, dict[str, tuple[str, str]]]:
+    """The Run saved as a Workflow with every step it offers: each step's wires."""
+    saving = world.threads.workflow_saving
+    offer = await saving.save_offer(thread_id)
+    saved = await saving.save_as_workflow(
+        thread_id,
+        saved_at=offer.saved_at,
+        picks=[WorkflowPick(i.entry_number, None, StepStart.AUTOMATIC) for i in offer.candidates],
+        name="Rank and model again",
+        description="",
+        actor=world.host,
+    )
+    (made,) = (i for i in saved.change_set.diff.items if i.kind is ProjectItemKind.WORKFLOW)
+    assert made.new is not None
+    steps = (await world.content.process_items.open_workflow(made.new)).steps
+    return {
+        use.key: {slot: (wire.from_step, wire.part) for slot, wire in use.input_bindings.items()}
+        for use in steps
+        if isinstance(use, StepUse)
+    }
 
 
 def test_the_ladder_drops_notes_then_examples_from_the_end() -> None:
@@ -255,6 +292,14 @@ async def test_tagged_examples_are_ranked_and_the_ranking_fills_the_prompt(
             lambda entry: isinstance(entry.payload, TurnRequestedPayload),
             "the following agent turn's prompt",
         )
+        await socket.wait_for("turn.start", count=2)
+        turn_id = str(at(socket.of_type("turn.start")[1], "payload", "turn_id"))
+        message_id = socket.push("turn.finished", finished_payload(turn_id))
+        await socket.wait_for("turn.finished.ack", in_reply_to=message_id)
+
+    # Saved as a Workflow (reviews.md R-8), the examples' slot is wired to that ranking again.
+    wired = await _wires_once_saved(world, loaded.thread.thread_id)
+    assert wired == {"rank": {}, "model": {"similar": ("rank", "ranking")}}
 
     loaded = await world.threads.runner.load(loaded.thread.thread_id)
     tool_request = next(

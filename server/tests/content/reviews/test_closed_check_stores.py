@@ -141,7 +141,11 @@ async def test_an_agents_check_of_a_scrapped_change_set_is_refused_and_stores_no
     else:
         value = ToolValue(kind=ValueKind.CHANGE_SET, value=named, digest=tool_value_digest(named))
         request = SimpleNamespace(run=SimpleNamespace(inputs={CHECKED_CHANGE_SET_INPUT: value}))
-        checking = check_outputs(content_module, cast("ToolTurnRequestedPayload", request))
+        checking = check_outputs(
+            content_module,
+            cast("ToolTurnRequestedPayload", request),
+            project_id=unchecked.project_id,
+        )
 
     assert await _error_code(checking) is ErrorCode.CONTENT_VERSION_CONFLICT
     assert (await content_module.project_change_sets.change_set_view(change_set)).check_run is None

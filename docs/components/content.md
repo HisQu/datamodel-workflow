@@ -986,9 +986,10 @@ runs in a worker thread. "Not found" is always `resource_not_found` with
 | `change_sets.*` (M1) | change set; expected or reviewed head where it writes; actor, reason | `ChangeSetRecord` | not found, `illegal_state_transition`, `content_version_conflict`, `change_set_merge_conflict` | merge, scrap, reopen: a repeat completes a half-recorded one |
 | `project_content.find_project_content` · `project_content` · `latest_version` · `list_items` · `open_item` · `collection_of_item` | project, version, reference or item | record, `CollectionVersionRef`, `ProjectItemListing`, `ProjectItemVersion` | not found | yes |
 | `project_change_sets.propose_change_set` · `propose` | project, title, `ItemEdit`s, actor, `client_key?`; `propose` also `process_checks?` | `ChangeSetView` (record, head, diff, check run, `written_head`) | `rdf_syntax_invalid`, `invalid_value`, `content_limit_exceeded`, not found | with `client_key` |
-| `project_change_sets.commit_item_edits` | change set, expected head, `ItemEdit`s, actor | `ChangeSetView`, with the `written_head` this commit left | as above, `content_version_conflict` | yes for equal edits (no new commit) |
+| `project_change_sets.commit_item_edits` | change set, expected head, `ItemEdit`s, actor, `asked_for?` (the project whose change set it must be, refused as `reads_for` refuses) | `ChangeSetView`, with the `written_head` this commit left | as above, `content_version_conflict` | yes for equal edits (no new commit) |
 | `project_change_sets.change_set_view` · `list_change_sets` · `touched_items` · `resubmit_change_set` | change set or project, optional state | `ChangeSetView`, records newest first, `(kind, item id)`s | not found | yes |
 | `project_change_sets.run_checks` | change set, start (`CheckStart`), `process_checks?` | `CheckRun` for its current head; none for a write's or a resume's check of a closed change set, or a resumed head checked in full | not found; `content_version_conflict` for a request on a closed change set | no (a new run; the review page's start takes the head's stored run) |
+| `reads_for(project)`: `content_version` · `change_set` · `touched_items` · `run_checks` · `corpus_change_set` | a reference that arrives from outside module B: a value a person gives, an answer in a Run's log | a version of the project's own content; for change sets, as the operations above and `corpus_change_sets.view` | not found, one answer for a reference of another project, of another kind, or that nothing has | as the operation it calls |
 | `process_items.open_prompt` · `open_label_list` · `open_step` · `open_workflow` | `VersionRef` | typed content | not found (also for another kind) | yes |
 | `process_items.resolve_item` | `CollectionVersionRef`, `ItemSelector`, kind | `VersionRef` | not found | yes |
 | `process_items.list_workflows` | data model version, optional text filter | `WorkflowListing` | not found | yes |
@@ -997,6 +998,11 @@ runs in a worker thread. "Not found" is always `resource_not_found` with
 | `project_change_sets.run_conflict_check` · `displayed_head` | change set | `ConflictCheckRun` for its head; the head it shows | not found | no (a new run) · yes |
 | `process_items.reference_for` | project, item ID, process content | the `VersionRef` it will have | as saving it | yes |
 | `reviews.*`, `discussions.*` | see [reviews.md](reviews.md#provided-interface) | | | |
+
+`ContentModule.reads_for` binds these reads to the project they are for. The caller names the
+project, a Run's for a step; module B never infers it. The project is asked in the call that
+opens the reference, so nothing of it is read, compared or checked first. A pinned library's
+content version is not the project's own, so `content_version` refuses it.
 
 `ItemEdit` is one of `CreateItem(content)`, `ReplaceItem(item id, content, based_on)`,
 `PatchRdfItem(kind, item id, based_on, add_turtle, remove_turtle)`, `RemoveItem(kind, item
@@ -1194,7 +1200,8 @@ exactra setting for projects that don#T trust their memebers"); a stricter proje
 such as one where a corpus with another curator is that curator's to merge, keeps the merge
 with the curator. Otherwise the step says the import waits for a curator, who merges it
 on the Reviews page, which asks the same question; the Run's goal (`change_set_merged`)
-reads that merge when it comes.
+reads that merge when it comes. The import and the rules it merges are change sets of the
+Run's project.
 
 - A **corpus change set** is a change set (D-5) on the corpus's repository. The import is
   planned on `main` (D-7, pre-cut segments included), committed on the change-set branch,

@@ -4,31 +4,61 @@ knows what the Thread ran."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, final
+from dataclasses import dataclass, replace
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Final, final
 
+from dmw.content.public.process import StepContent
 from dmw.content.public.project import CreateItem
 from dmw.content.public.services import NO_LIBRARY_PINS
 from dmw.content.public.versioning import ChangeSetOrigin
+from dmw.content.public.workflow_inputs import needs_entry
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
-from dmw.threads.domain.saved_picks import PickedKind, read_picks, save_candidates
+from dmw.threads.domain.path_view import fold_path
+from dmw.threads.domain.saved_picks import (
+    OpenInput,
+    PickedKind,
+    accepted_entries,
+    read_picks,
+    save_candidate,
+)
+from dmw.threads.preparation.input_parts import parts_read
 from dmw.threads.services.thread_log.guards import thread_not_found
 from dmw.threads.workflow_saving.planning import (
+    answered_slot,
+    input_wires,
     reply_prompt,
     reply_step,
     saved_workflow,
+    with_open_inputs,
     workflow_keys,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Awaitable, Mapping, Sequence
 
-    from dmw.content.public.process import StepDefinition
+    from dmw.content.public.process import PlannedInput, StepDefinition, WorkflowContent
     from dmw.content.public.project import ChangeSetView, ItemEdit
+    from dmw.content.public.services import DraftWorkflow
     from dmw.kernel.ids import ProjectId, ThreadId, UserId
+    from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.saved_picks import PickedEntry, SaveCandidate, WorkflowPick
+    from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
+
+_UNWRITTEN_PROMPT: Final = f"{ItemId.generate()}@{'1' * 40}"
+"""What an offered reply's step pins: no prompt is written before a save, and none is read."""
+_UNOPENED: Final = frozenset(
+    {
+        ErrorCode.RESOURCE_NOT_FOUND,
+        ErrorCode.INVALID_VALUE,
+        ErrorCode.DEFINITION_INVALID,
+        ErrorCode.THREAD_LOG_INVALID,
+    }
+)
+"""What a listed step, or the Workflow and path it ran on, answers when it does not open."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +99,13 @@ class _ResolvedStep:
     created_step: ItemId | None
 
 
+@dataclass(frozen=True, slots=True)
+class _OfferedStep:
+    definition: StepDefinition
+    asked: tuple[PlannedInput, ...]
+    """What it asks a person for where no other step fills anything."""
+
+
 @final
 class WorkflowSaving:
     __slots__ = ("_context",)
@@ -77,9 +114,40 @@ class WorkflowSaving:
         self._context = context
 
     async def save_offer(self, thread_id: ThreadId) -> SaveOffer:
-        """The entries of the Run's path the save accepts as steps."""
-        path = (await self._context.runner.load(thread_id)).path
-        return SaveOffer(saved_at=path[-1].number, candidates=save_candidates(path))
+        """The entries of the Run's path the save accepts as steps, each with the inputs a person
+        would give. One whose step the project may not name, or that does not open, is left out."""
+        thread = await self._thread(thread_id)
+        path = await self._context.log.read_path(thread)
+        accepted = accepted_entries(path)
+        steps: dict[str | None, _OfferedStep | None] = {}
+        listed: list[tuple[PickedEntry, _OfferedStep]] = []
+        for entry in accepted:
+            if entry.step not in steps:
+                steps[entry.step] = await _opened(self._offered_step(thread.project_id, entry))
+            if (step := steps[entry.step]) is None:
+                continue
+            read = await _opened(self._as_read(thread, path, entry, step.definition))
+            if read is not None:
+                listed.append((read, step))
+        wires = input_wires([entry for entry, _ in listed], [step.definition for _, step in listed])
+        return SaveOffer(
+            saved_at=path[-1].number,
+            candidates=tuple(
+                save_candidate(
+                    entry,
+                    tuple(
+                        OpenInput(
+                            planned,
+                            listed[wired[name][0]][0].pick.entry_number
+                            if (name := planned.declaration.name) in wired
+                            else None,
+                        )
+                        for planned in step.asked
+                    ),
+                )
+                for (entry, step), wired in zip(listed, wires, strict=True)
+            ),
+        )
 
     async def save_as_workflow(  # noqa: PLR0913 - one saving, by keyword
         self,
@@ -92,16 +160,22 @@ class WorkflowSaving:
         actor: UserId,
     ) -> SavedWorkflow:
         """Propose the Workflow the picks make, saved at entry `saved_at` of the Thread."""
-        thread = await self._context.storage.threads.find(thread_id)
-        if thread is None:
-            raise thread_not_found(thread_id)
+        thread = await self._thread(thread_id)
         path = await self._context.log.read_path(thread, after=0, limit=saved_at)
         picked = read_picks(path, picks, saved_at=saved_at)
         pinned = {
-            position: await self._pinned_definition(entry.step)
+            position: await self._pinned_definition(thread.project_id, entry.step)
             for position, entry in enumerate(picked)
             if entry.step is not None
         }
+        picked = tuple(
+            [
+                await self._as_read(thread, path, entry, pinned[position])
+                if position in pinned
+                else entry
+                for position, entry in enumerate(picked)
+            ]
+        )
         keys = workflow_keys(
             picked,
             {
@@ -129,6 +203,16 @@ class WorkflowSaving:
             derived_from=str(ThreadEntryRef(thread_id=thread_id, entry_number=saved_at)),
         )
         edits = [edit for step in resolved for edit in step.edits]
+        created = {
+            VersionRef.parse(step.reference): edit.content
+            for step in resolved
+            for edit in step.edits
+            if isinstance(edit, CreateItem) and isinstance(edit.content, StepContent)
+        }
+        draft = await self._draft(thread.project_id, workflow, created)
+        if draft is not None:
+            definitions = dict(zip(keys, (step.definition for step in resolved), strict=True))
+            workflow = with_open_inputs(workflow, draft, definitions)
         view = await self._context.content.project_change_sets.propose_change_set(
             project_id=thread.project_id,
             title=f"Save as Workflow: {workflow.name}",
@@ -156,9 +240,87 @@ class WorkflowSaving:
             ),
         )
 
-    async def _pinned_definition(self, step: str) -> StepDefinition:
-        content = await self._context.content.process_items.open_step(VersionRef.parse(step))
-        return content.definition
+    async def _thread(self, thread_id: ThreadId) -> ThreadRecord:
+        thread = await self._context.storage.threads.find(thread_id)
+        if thread is None:
+            raise thread_not_found(thread_id)
+        return thread
+
+    async def _draft(
+        self,
+        project_id: ProjectId,
+        workflow: WorkflowContent,
+        created: Mapping[VersionRef, StepContent] = MappingProxyType({}),
+    ) -> DraftWorkflow | None:
+        """What module B reads of the unsaved Workflow on the project's current content and the
+        steps the save creates."""
+        content = self._context.content
+        return await content.process_contracts.draft_workflow(
+            await content.project_content.latest_version(project_id),
+            ItemId.generate(),
+            workflow.model_dump(mode="json"),
+            beside=created,
+        )
+
+    async def _offered_step(self, project_id: ProjectId, entry: PickedEntry) -> _OfferedStep:
+        """The entry's step, with what a Workflow of it alone asks a person for: every input an
+        earlier step could fill is open there."""
+        if entry.step is None:
+            # Its tools change no wire, and an imported reply may name more than a step can.
+            bare = replace(entry, dmw_tools=(), item_tools=())
+            reply = reply_step("Reply", "reply", bare, _UNWRITTEN_PROMPT)
+            return _OfferedStep(reply.definition, ())
+        definition = await self._pinned_definition(project_id, entry.step)
+        alone = saved_workflow(
+            name="Alone",
+            description="",
+            picked=[entry],
+            keys=["alone"],
+            steps=[entry.step],
+            definitions=[definition],
+            derived_from=None,
+        )
+        draft = await self._draft(project_id, alone)
+        return _OfferedStep(
+            definition,
+            tuple(
+                planned
+                for plan in (() if draft is None else draft.plans)
+                for planned in plan.inputs
+                if planned.asks_person
+                and not needs_entry(definition, planned)
+                and planned.declaration.name != answered_slot(definition)
+            ),
+        )
+
+    async def _as_read(
+        self,
+        thread: ThreadRecord,
+        path: Sequence[ThreadEntry],
+        entry: PickedEntry,
+        definition: StepDefinition,
+    ) -> PickedEntry:
+        """A tool step with the part each of its inputs was read from. A step output names its
+        own; any other is what the runner read on the path before the request, by the Workflow
+        followed there and the key the step had in it."""
+        if entry.parts is None or entry.parts.keys() == entry.input_entries.keys():
+            return entry
+        before = path[: entry.pick.entry_number - 1]
+        outline = await self._context.outlines.path_outline(before)
+        named = parts_read(
+            entry.input_entries,
+            definition,
+            step_key=entry.step_key,
+            view=fold_path(before, outline, first_own_number=thread.first_own_number),
+            outline=outline,
+        )
+        return replace(entry, parts={**named, **entry.parts})
+
+    async def _pinned_definition(self, project_id: ProjectId, step: str) -> StepDefinition:
+        """The step version the entry ran, asked of the project before it is opened."""
+        reference, content = VersionRef.parse(step), self._context.content
+        await content.collection_versions.require_in_project(project_id, reference)
+        return (await content.process_items.open_step(reference)).definition
 
     async def _resolved(
         self,
@@ -192,3 +354,13 @@ class WorkflowSaving:
             created_prompt=prompt_id,
             created_step=step_id,
         )
+
+
+async def _opened[Found](answer: Awaitable[Found]) -> Found | None:
+    """`None` where a version the log names is not the project's to name, or does not open."""
+    try:
+        return await answer
+    except DmwError as error:
+        if error.code not in _UNOPENED:
+            raise
+        return None

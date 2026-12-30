@@ -7,8 +7,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.content.public.process import (
+    InputSource,
     ModelLocation,
     ModelUse,
+    ToolStepDefinition,
     ValueKind,
     parameter_value_problem,
     value_problems,
@@ -21,7 +23,18 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content.public.process import ToolInterface
+    from dmw.content.public.process import StepDefinition, ToolInterface
+
+
+def slots_read(definition: StepDefinition) -> Mapping[str, str]:
+    """The slot each input of a tool step reads, for the inputs that read one."""
+    if not isinstance(definition, ToolStepDefinition):
+        return {}
+    return {
+        name: source.input
+        for name, source in definition.inputs.items()
+        if isinstance(source, InputSource)
+    }
 
 
 def model_identity(interface: ToolInterface, tool_text: str) -> ToolModelIdentity | None:

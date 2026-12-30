@@ -91,8 +91,7 @@ async def _run(
 ) -> tuple[str, FakeProposals, FakePullRequests]:
     turn = SimpleNamespace(thread_id=ThreadId.generate(), project_id=ProjectId.generate())
 
-    async def reviewed_merge(*_args: object, input_name: str) -> SimpleNamespace:
-        assert input_name == "change_set"
+    async def reviewed_merge(*_args: object) -> SimpleNamespace:
         return SimpleNamespace(
             author=UserAuthor(kind="user", user_id=str(curator)),
             change_set=SimpleNamespace(head=REVIEWED_HEAD),

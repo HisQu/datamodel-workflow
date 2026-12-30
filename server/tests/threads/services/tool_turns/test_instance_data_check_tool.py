@@ -21,7 +21,7 @@ from dmw.kernel.checks import (
     ClaimKind,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import CollectionId, ItemId
+from dmw.kernel.ids import CollectionId, ItemId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads.domain.turn_entries import InstanceDataSet, InstanceEvidence, InstanceStatement
 from dmw.threads.preparation.step_catalogue.catalogue import CHECKED_INSTANCE_DATA_INPUT
@@ -33,6 +33,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
 
+PROJECT: Final = ProjectId.generate()
 DOCUMENT: Final = VersionRef(item_id=ItemId.generate(), version=GitObjectId("b" * 40))
 MODEL: Final = CollectionVersionRef(CollectionId.generate(), GitObjectId("a" * 40))
 TRIPLE: Final = (
@@ -78,7 +79,15 @@ def _content(calls: list[dict[str, object]], report: CheckReport | None = None) 
         )
         return SimpleNamespace(status=CheckStatus.PASSED, report=report, problems=())
 
-    return cast("ContentModule", SimpleNamespace(instance_data=SimpleNamespace(check=check)))
+    async def content_version(reference: CollectionVersionRef) -> CollectionVersionRef:
+        return reference
+
+    def reads_for(project_id: ProjectId) -> SimpleNamespace:
+        assert project_id == PROJECT
+        return SimpleNamespace(content_version=content_version)
+
+    content = SimpleNamespace(instance_data=SimpleNamespace(check=check), reads_for=reads_for)
+    return cast("ContentModule", content)
 
 
 @pytest.mark.asyncio
@@ -86,7 +95,7 @@ async def test_run_checks_reads_the_instance_data_a_binding_wires_into_it() -> N
     kind, wired = structured_value(_extracted())
     calls: list[dict[str, object]] = []
 
-    report = await instance_data_report_value(_content(calls), wired)
+    report = await instance_data_report_value(_content(calls), wired, project_id=PROJECT)
 
     assert kind.value == "instance_data"
     assert isinstance(wired, dict)
@@ -116,7 +125,7 @@ async def test_run_checks_reads_the_instance_data_a_binding_wires_into_it() -> N
 )
 async def test_run_checks_refuses_a_value_that_is_no_instance_data(value: JsonValue) -> None:
     with pytest.raises(DmwError) as refused:
-        await instance_data_report_value(_content([]), value)
+        await instance_data_report_value(_content([]), value, project_id=PROJECT)
 
     assert refused.value.code is ErrorCode.OUTPUT_INVALID
     assert refused.value.details == {"input": CHECKED_INSTANCE_DATA_INPUT}
@@ -158,7 +167,7 @@ async def test_each_question_in_the_report_says_whether_the_data_answers_it() ->
     )
 
     value = await instance_data_report_value(
-        _content([], report), structured_value(_extracted())[1]
+        _content([], report), structured_value(_extracted())[1], project_id=PROJECT
     )
 
     assert isinstance(value, dict)

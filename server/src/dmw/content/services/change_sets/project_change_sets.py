@@ -263,6 +263,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         message: str | None = None,
         exact_items: bool = False,
         revision: bool = True,
+        asked_for: ProjectId | None = None,
     ) -> ChangeSetView:
         """Commit `edits` on `expected_head` and check the new head. Edits that change nothing make
         no commit and no check run. Without `run_checks` the caller runs them once it has recorded
@@ -271,8 +272,8 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         `expected_head` (JD-2), `admit_kinds` about the kinds they write. `rebuilt`: the maintained
         items the edits rebuild, given only by `MaintainedItemService.commit_rebuilt` (ADR-0044).
         `message` says what the commit is for; by default, what the edits do. `exact_items`: as
-        `propose` takes it."""
-        record, _ = await self.project_change_set(change_set_id)
+        `propose` takes it; `asked_for`, as `project_change_set` does."""
+        record, _ = await self.project_change_set(change_set_id, asked_for=asked_for)
         await self.require_head(record, expected_head)
         plan = await self._planned(
             record.collection_id,
@@ -373,10 +374,11 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         start: checks.CheckStart = checks.CheckStart.AFTER_WRITE,
         *,
         process_checks: ProcessChecks = ProcessChecks.AS_TOUCHED,
+        asked_for: ProjectId | None = None,
     ) -> CheckRun | None:
         """Check the data model, then the conflicts, at the change set's head (`head_checks`);
         `None` where a write's or a resume's check stores nothing (`check_head`)."""
-        record, collection = await self.project_change_set(change_set_id)
+        record, collection = await self.project_change_set(change_set_id, asked_for=asked_for)
         head = await self.displayed_head(record, collection)
 
         async def check(head: GitObjectId) -> CheckRun:

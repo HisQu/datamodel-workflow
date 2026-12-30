@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
-from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet
+from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet, ToolValueOutput
 from dmw.threads.services.output_checks.annotations import AnnotationDraft, anchor_annotations
 from dmw.threads.services.output_checks.instance_data_submission import model_problems
 from dmw.threads.services.output_checks.selection_anchoring import SelectionAnchors
@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
+    from dmw.threads.domain.entries import HumanStepRequestedPayload
     from dmw.threads.domain.turn_entries import Annotation, InstanceEvidence, StructuredOutput
     from dmw.threads.services.output_checks.span_anchoring import AnchoredSpan
 
@@ -30,12 +31,19 @@ _MISPLACED: Final = "The quote does not occur at the supplied offsets in the seg
 
 
 async def check_human_output(
-    content: ContentModule, result: StructuredOutput, *, maximum_items: int
+    content: ContentModule,
+    request: HumanStepRequestedPayload,
+    result: StructuredOutput,
+    *,
+    maximum_items: int,
 ) -> StructuredOutput:
     """The checked result; `maximum_items` bounds statements or annotations as it does
-    an agent's submission."""
+    an agent's submission. It names only versions the step's `request` showed, compared
+    before any is opened, so any other version gets that one refusal."""
     if not isinstance(result, InstanceDataSet | AnnotationSet):
         return result
+    if unasked := reviewed_result_problems(request, result):
+        raise _invalid([{"index": None, "reason": reason} for reason in unasked])
     if isinstance(result, InstanceDataSet) and not 1 <= len(result.statements) <= maximum_items:
         raise _invalid([{"index": None, "reason": f"Between 1 and {maximum_items} statements."}])
     if isinstance(result, AnnotationSet) and len(result.annotations) > maximum_items:
@@ -70,6 +78,42 @@ async def check_human_output(
     if problems:
         raise _invalid(problems)
     return result
+
+
+def reviewed_result_problems(
+    request: HumanStepRequestedPayload, result: StructuredOutput | None
+) -> list[str]:
+    """What keeps `result` from confirming or editing the result `request` shows: a tool's
+    value is confirmed as it is; an edit keeps the kind and versions, or the change set,
+    whose head a saved edit moves. Opens nothing."""
+    problems: list[str] = []
+    reviewed_input = request.reviewed_input()
+    reviewed = reviewed_input.value if reviewed_input is not None else None
+    if result is None:
+        problems.append("A review answer confirms or edits the reviewed result.")
+    elif reviewed is None:
+        problems.append("The review input has no structured result to confirm or edit.")
+    elif isinstance(reviewed, ToolValueOutput):
+        # A tool's value, such as a release request, is confirmed as it is; the step
+        # that made it is where it changes.
+        if (
+            not isinstance(result, ToolValueOutput)
+            or result.value_kind is not reviewed.value_kind
+            or result.value != reviewed.value
+            or result.digest != reviewed.digest
+        ):
+            problems.append("A reviewed value is confirmed as it is, not edited.")
+    elif (
+        result.output_kind != reviewed.output_kind
+        or getattr(result, "document", None) != getattr(reviewed, "document", None)
+        or getattr(result, "label_list", None) != getattr(reviewed, "label_list", None)
+        or getattr(result, "model", None) != getattr(reviewed, "model", None)
+        or getattr(result, "documents", None) != getattr(reviewed, "documents", None)
+        or getattr(result, "change_set_id", None) != getattr(reviewed, "change_set_id", None)
+        or getattr(result, "collection", None) != getattr(reviewed, "collection", None)
+    ):
+        problems.append("The edited result must keep the reviewed result's kind and versions.")
+    return problems
 
 
 async def annotation_set_problems(

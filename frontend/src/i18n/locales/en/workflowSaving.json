@@ -1,4 +1,5 @@
 {
+  "askedAtStart": "Asked at the start: {{inputs}}",
   "checkingName": "Checking the name…",
   "description": "Saved from a Run.",
   "kinds": {"reply_turn": "Reply", "step_turn": "Step"},
@@ -12,5 +13,6 @@
   "start": "How the step starts",
   "starts": {"automatic": "Right after the step before", "on_request": "When someone starts it"},
   "subtitle": "The steps and replies you pick become a process schema, proposed for review.",
-  "title": "Create a process schema from this Run"
+  "title": "Create a process schema from this Run",
+  "whatIsKept": "The new process schema uses each step's defaults and asks for inputs that are missing; values and choices given in this Run are not copied, but the full messages behind a reply you pick are kept."
 }

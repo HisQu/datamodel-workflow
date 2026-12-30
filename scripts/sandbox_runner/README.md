@@ -302,6 +302,8 @@ package's scratch, not here.
 | `composer-collapse.json`, `composer-on-selection.json`, `review-console.json` | The review's message box: collapsed, kept over a reload, brought back by a marked passage | `chat_correction_world` |
 | `issue-board.json` | The work board: an issue added from a statement, one resolved with evidence | `issue_board_world` |
 | `annotation-input.json` | A Run input filled by picking a reviewed annotation set | `annotation_input_world` |
+| `save-tool-steps.json` | A finished Run whose tool step weighed a person's remark, and one typed in, saved as a process schema: the tool steps' rows, the line as the remark's step is unticked and ticked, and the wire in the review and in the stored file; 1280 English, 360 German | `save_offer_world` |
+| `save-open-inputs.json` | A finished Run with an input typed in, saved as a process schema: which inputs its Start will ask for, as steps are ticked, and what its stored file asks for; 1280 English, 360 German | `save_offer_world` |
 | `run-inputs.json` | Run inputs: a Start from a unit segment, a fresh pick after failed attempts | `regest_start_world` |
 | `start-surface.json` | The one start surface: a unit segment of an assembled document, three assembled documents as a batch | `start_surface_world` |
 | `regest-search.json` | Finding one unit segment among 24 by Boolean, phrase and bracket search | `regest_search_world` |
