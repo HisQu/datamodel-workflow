@@ -177,6 +177,16 @@ async def test_a_set_gives_the_text_of_the_documents_of_its_own_project(
     assert await reader(content_module, own.project, alone) == SECOND_TEXT
     assert await reader(content_module, own.project, several) == f"{SECOND_TEXT}\n\n{FIRST_TEXT}"
 
+    # The corpus moves on: its latest version has the first document changed and the second removed.
+    changed = FLAT_RECORDS[0].model_copy(update={"text": "The first note, rewritten."})
+    request = CorpusImportRequest(
+        records=(changed,), mode=ImportMode.REPLACE_ALL, segmentation=None
+    )
+    await content_module.corpora.import_documents(
+        corpus_id=own.corpus, request=request, expected_version=None, actor=AUTHOR
+    )
+    assert await reader(content_module, own.project, several) == f"{SECOND_TEXT}\n\n{FIRST_TEXT}"
+
 
 @EACH_READER
 @pytest.mark.asyncio
