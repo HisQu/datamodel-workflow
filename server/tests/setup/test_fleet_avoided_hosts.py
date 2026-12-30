@@ -250,3 +250,24 @@ def test_lanes_and_walks_move_to_another_host_and_still_share_theirs(
     for moved in (database, walked, held):
         assert moved["on_failure"] == on_silent_docker("other-host")
         assert "class" not in moved
+
+
+# Spec: the same answer: a job pinned to a host has only that one to be tried on again: a walk with
+# a real agent, whose sign-in lives there, as the NRESE build on its build host.
+def test_a_walk_pinned_to_its_sign_in_host_is_tried_there_again(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sandbox_job = importlib.import_module("sandbox_runner.job")
+    walks = importlib.import_module("sandbox_runner.walks")
+    fake = CheckingFleet({"host-a": "later", "host-b": "never"})
+    monkeypatch.setattr(fleet, "capture", fake)
+    sources = sandbox_job.Sources(CHECKOUT, FICTIONAL_COMMIT, FICTIONAL_COMMIT, None)
+    walk = walks.Walk(name="agent-walk", seed="empty", text="{}", connectors=("editor",))
+
+    fleet.submit("fleet", sandbox_job.spec([walk], sources, None, on="host-a"))
+
+    (submitted,) = fake.submitted()
+    requires = submitted["requires"]
+    assert isinstance(requires, dict)
+    assert requires["hosts"] == ["host-a"]
+    assert submitted["on_failure"] == on_silent_docker("retry")

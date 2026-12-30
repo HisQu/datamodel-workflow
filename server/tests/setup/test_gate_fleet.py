@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.kernel.json_forms import compact_json_text
 from tests.setup.gate_support import FICTIONAL_COMMIT, gate_unit
 
 if TYPE_CHECKING:
@@ -205,87 +204,12 @@ def test_waiting_survives_a_coordinator_restart_and_a_slow_queue(
     assert len(re.findall(stamped, out)) == 2
 
 
-# Spec (TR-339, 30 Dec 2026): a lane the fleet moves to another host is pending meanwhile, which is
-# no end: the gate waits on, cancels nothing, and says once that it waits to run again and once that
-# it does, with the job, the host it left and why. A job that waits for its first start is not news.
-def test_a_lane_moved_to_another_host_is_said_and_neither_failed_nor_cancelled(
-    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    note = "exit 125 on host-a; retried on another host; Docker didn't answer within its check"
-    left = [{"attempt": 1, "host": "host-a", "how": "failed: exit 125"}]
-    lane = iter(
-        [{"state": "pending", "note": note, "earlier_attempts": []}]
-        + [{"state": "running", "note": "", "earlier_attempts": left}] * 3
-    )
-    calls: list[str] = []
-
-    def capture(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
-        calls.append(argv[1])
-        if "--json" not in argv:
-            return completed(0, "2 members")
-        if argv[2] == "set:s":
-            members = [{"id": "lane-a", "state": "pending"}, {"id": "lane-b", "state": "pending"}]
-            return completed(0, compact_json_text({"id": "set:s", "members": members}))
-        if argv[2] == "lane-b":
-            waits = {"state": "pending", "note": "waits for host-a", "earlier_attempts": []}
-            return completed(0, compact_json_text(waits))
-        return completed(0, compact_json_text(next(lane)))
-
-    done = '{"id": "set:s", "state": "done", "note": ""}'
-    monkeypatch.setattr(fleet.subprocess, "Popen", lambda *_a, **_k: FakeWaiter(3, 0, done))
-    monkeypatch.setattr(fleet, "capture", capture)
-
-    assert fleet.wait("fleet", "set:s", fleet.time.monotonic() + 60)["state"] == "done"
-
-    said = [line.strip() for line in capsys.readouterr().out.splitlines() if "lane-" in line]
-    assert said == [
-        f"lane-a waits to run again: {note}",
-        "lane-a: attempt 1 ended on host-a (failed: exit 125); the fleet ran it again",
-    ]
-    assert set(calls) == {"status"}
-
-    # A move between two looks, or before this waiter came, is said when the job's end is read.
-    monkeypatch.setattr(fleet.subprocess, "Popen", lambda *_a, **_k: FakeWaiter(0, 0, done))
-    fleet.wait("fleet", "lane-a", fleet.time.monotonic() + 60)
-    assert capsys.readouterr().out.count("attempt 1 ended on host-a (failed: exit 125)") == 1
-
-
-# Spec: what the waiter asks for its lines decides nothing: whatever the fleet answers, or no answer
-# in time, the wait ends with the job's own end.
-@pytest.mark.parametrize(
-    "said",
-    [
-        None,
-        "",
-        "null",
-        "[1]",
-        '{"members": null, "earlier_attempts": null}',
-        '{"earlier_attempts": [{}]}',
-        '{"state": "pending", "note": null}',
-    ],
-)
-def test_no_answer_about_earlier_attempts_breaks_a_wait(
-    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, said: str | None
-) -> None:
-    def capture(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
-        if said is None:
-            raise subprocess.TimeoutExpired(argv, 20)
-        return completed(0, said)
-
-    done = '{"id": "j", "state": "done", "note": ""}'
-    monkeypatch.setattr(fleet.subprocess, "Popen", lambda *_a, **_k: FakeWaiter(0, 0, done))
-    monkeypatch.setattr(fleet, "capture", capture)
-
-    assert fleet.wait("fleet", "j", fleet.time.monotonic() + 60)["state"] == "done"
-
-
 def test_an_unreadable_wait_answer_is_waited_on_again_and_fails_closed_at_the_deadline(
     fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     # After the coordinator restart of 29 Oct 2026, 02:07, `fleet wait` ended with no JSON.
     done = '{"id": "j", "state": "done", "note": "", "results": "R"}'
     answers = iter([(1, ""), (0, "upstream connect error"), (0, "[]"), (0, done)])
-    monkeypatch.setattr(fleet, "capture", lambda *_args, **_kwargs: completed(0, "{}"))
     monkeypatch.setattr(
         fleet.subprocess, "Popen", lambda *_args, **_kwargs: FakeWaiter(0, *next(answers))
     )

@@ -28,7 +28,7 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, TextIO, override
 
-from . import avoided_hosts, moved_jobs
+from . import avoided_hosts
 from .common import CHECK_OUTPUTS_RESULT, COORDINATOR_UNREACHABLE, GateError, capture
 from .declared import cores_with, declared_containers, holding
 from .memory import memory_sampled
@@ -269,14 +269,12 @@ def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
     """One `fleet wait` until the job, or the set (`set:ID`), ends: its answer (state, note, and
     a job's results path).
 
-    Every few minutes, say why it still waits, and which jobs the fleet runs again (moved_jobs.py):
-    such a job has not ended, so neither has its set. A coordinator restart ends a wait with
+    Every few minutes, say why it still waits. A coordinator restart ends a wait with
     exit 4, or with an answer that isn't one (empty or not JSON, as after the restart of
     29 Oct 2026, 02:07): wait again. Past the deadline the wait fails, naming the last answer
     it couldn't read; whoever waits decides what follows (the gate cancels nothing, JobSet
     cancels its jobs)."""
-    last_reason, unread, told = "", "", set[str]()
-    asked = partial(call, cli, timeout=moved_jobs.STATUS_SECONDS)
+    last_reason, unread = "", ""
     while time.monotonic() < deadline:
         with subprocess.Popen(  # noqa: S603 - argv built here, no shell
             owned_argv(cli, "wait", job_id, "--json"),
@@ -296,13 +294,10 @@ def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
                     if (reason := why(cli, job_id)) != last_reason:
                         print(f"  {reason}", flush=True)
                         last_reason = reason
-                    moved_jobs.say(asked, job_id, told)
             if stdout is None:
                 waiter.kill()
                 break
         if (answer := ended_answer(stdout)) is not None:
-            if not job_id.startswith(SET_PREFIX):  # a set's jobs are read one by one after it
-                moved_jobs.say(asked, job_id, told)
             return answer
         unread = f"exit {waiter.returncode}, output {stdout.strip()[:200]!r}"
         if waiter.returncode == COORDINATOR_UNREACHABLE:
