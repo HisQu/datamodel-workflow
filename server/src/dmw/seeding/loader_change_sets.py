@@ -97,7 +97,9 @@ def run_stopped_checks_again(
     stopped for a passing reason (`is_transient`), which say nothing about the content, they run
     again first, as "Check this version" runs them: once for each change set a load meets."""
     reasons = cannot_run_reasons(review)
-    if not stopping or not all(i in reasons and reasons[i].is_transient for i in stopping):
+    if not stopping or not all(
+        i in reasons and all(reason.is_transient for reason in reasons[i]) for i in stopping
+    ):
         return review
     api.json("POST", f"/content/change-sets/{change_set_id}/checks")
     return api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)

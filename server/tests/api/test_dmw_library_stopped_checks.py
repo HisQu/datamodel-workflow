@@ -11,9 +11,11 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.public.project import ProjectItemKind
 from dmw.data.checks.engine import EmbeddedCheckEngine
 from dmw.kernel.json_forms import readable_json_bytes
-from dmw.seeding.history_command import main as record_history
+from dmw.seeding import read_process_seed
+from dmw.seeding.items_history import DefinitionFile, ItemsState, write_recorded_history
 from tests.api.test_dmw_library import _installing, _library_seed, _load_outcome, _log_in_headers
 from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.content.versioning.test_change_set_routes import _project_with_reader
@@ -35,8 +37,8 @@ pytestmark = [
 
 
 class QuestionRuns:
-    """The real check engine's runs that ask the library's question: the first `out_of_time` of
-    them find their budget used at once, as its clock moves on by all of it at each reading."""
+    """The real engine's runs that ask the library's question. The first `out_of_time` of them
+    find their budget used: the engine's clock moves on by all of it at each reading."""
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch, *, out_of_time: int) -> None:
         self.stopped: list[bool] = []
@@ -71,7 +73,6 @@ def test_a_load_whose_checks_ran_out_of_time_once_runs_them_again_and_installs(
     with _installing(settings, tmp_path, _seed(tmp_path, recorded=recorded)) as client:
         _, administrator, _, _ = _project_with_reader(client)
         outcome = _load_outcome(client, administrator)
-
         assert outcome["state"] == "installed", outcome
         assert runs.stopped[:2] == [True, False]
 
@@ -87,6 +88,7 @@ def test_a_load_whose_checks_run_out_of_time_twice_says_so_and_the_next_start_as
         assert outcome["state"] == "failed", outcome
         assert runs.stopped == [True, True]
         assert "(time_limit_exceeded)" in str(outcome["reason"])
+        assert ("The replay of " in str(outcome["reason"])) is recorded
         projects = client.get("/api/projects", headers=administrator).json()
         [library] = [project["id"] for project in projects if project["installation_owned"]]
         listed = f"/api/projects/{library}/content/change-sets?state=open"
@@ -106,10 +108,10 @@ def test_a_check_that_can_never_run_gets_no_second_run(
     with _installing(settings, tmp_path, seed) as client:
         _, administrator, _, _ = _project_with_reader(client)
         outcome = _load_outcome(client, administrator)
-
         assert outcome["state"] == "failed", outcome
         assert runs.stopped == [False]
         assert "(invalid_query)" in str(outcome["reason"])
+        assert ("The replay of " in str(outcome["reason"])) is recorded
 
 
 def _seed(directory: Path, *, recorded: bool, sparql: str = "ASK {}\n") -> Path:
@@ -131,5 +133,10 @@ def _seed(directory: Path, *, recorded: bool, sparql: str = "ASK {}\n") -> Path:
     if recorded:
         manifest = json.loads((seed / "seed.json").read_bytes()) | {"history": "history"}
         (seed / "seed.json").write_bytes(readable_json_bytes(manifest))
-        assert record_history(["--seed", str(seed)]) == 0
+        version = DefinitionFile(
+            QUESTION_ID, ProjectItemKind.COMPETENCY_QUESTION, path.read_bytes()
+        )
+        assert write_recorded_history(
+            read_process_seed(seed), [ItemsState("a release", (version,))]
+        )
     return seed
