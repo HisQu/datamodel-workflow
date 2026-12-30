@@ -15,6 +15,7 @@ from tests.api.connector_frames import receive_until
 from tests.api.test_foreign_references import _assert_foreign, _project_b, _start_body
 from tests.api.test_pinned_library_reads import _bindings, _merged
 from tests.api.threads_setup import (
+    EMAIL,
     SERVER_ORIGIN,
     ApiWorld,
     _commit,
@@ -24,6 +25,7 @@ from tests.api.threads_setup import (
     connected_connector,
 )
 from tests.content.mongo_support import mongo_test_settings, release_test_database
+from tests.content.versioning.test_change_set_routes import _log_in
 from tests.support import at
 from tests.threads.fictional_threads import annotation_step, one_step_workflow
 
@@ -84,15 +86,16 @@ def _names_items(world: ApiWorld) -> None:
 def _library_guide(world: ApiWorld) -> tuple[str, str]:
     """A library's guide at the version the world's project pins, and its draft."""
     client, headers = world.client, world.headers
+    _, curator = _log_in(client, EMAIL)
     made = client.post("/api/projects", json={"name": "Fictional library"}, headers=headers)
     library = str(_ok(made, 201)["id"])
     guide: dict[str, JsonValue] = {"kind": "prompt", "name": "Guide", "text": "Pinned words."}
     created: dict[str, JsonValue] = {"operation": "create", "content": guide}
-    view = _merged(client, headers, library, "", [_bindings("library", {}), created])
+    view = _merged(client, headers, library, curator, [_bindings("library", {}), created])
     pinned = _new(view, "prompt")
     content = _ok(client.get(f"/api/projects/{library}/content", headers=headers))
     pin = _bindings("project", {library: str(content["latest_version"])})
-    _merged(client, headers, world.project_id, "", [pin])
+    _merged(client, headers, world.project_id, curator, [pin])
     revised: JsonValue = {
         "operation": "replace",
         "item_id": pinned.split("@")[0],
