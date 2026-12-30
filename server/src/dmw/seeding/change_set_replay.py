@@ -17,6 +17,7 @@ from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import VersionRef
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.history_versions import RecordedVersions, Standing, held_versions
+from dmw.seeding.loader_change_sets import run_stopped_checks_again
 from dmw.seeding.review_reads import (
     WITHOUT_BLOCKS,
     nested_value,
@@ -24,6 +25,7 @@ from dmw.seeding.review_reads import (
     review_findings,
     review_path,
     unrecorded_conflicts,
+    with_reasons,
 )
 
 if TYPE_CHECKING:
@@ -440,20 +442,16 @@ def _merge(
     loader's `items/` brings the current ones). A saved run replays on the current items,
     so its failing process checks are current ones and stop seeding. A failing model check,
     or a check that cannot run, always stops it: the model replays byte for byte, so its
-    failure is a replay that went wrong."""
+    failure is a replay that went wrong. Checks the engine stopped run once more first."""
     review = api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)
     if not isinstance(review, dict):
         message = f"Change set {change_set_id} has no review to read."
         raise SeedingFailedError(message)
+    others = _failed(review, historical=historical) + unrecorded_conflicts(review, change_set)
+    review = run_stopped_checks_again(api, change_set_id, review, blocked=bool(others))
     findings = review_findings(review)  # the same snapshot as the run IDs it acknowledges
-    process_checks = process_check_ids(review) if historical else set()
-    stopping = [
-        *(check for check in findings.failing_check_ids if check not in process_checks),
-        *findings.not_runnable_check_ids,
-        # No merge acknowledges checks that never ran (`_checked_review` runs them first).
-        *(["none ran"] if findings.check_run_missing or findings.conflict_check_missing else []),
-    ]
-    if stopping:
+    stopped = with_reasons(review, findings.not_runnable_check_ids)
+    if stopping := _failed(review, historical=historical) + stopped:
         message = (
             f"The replay of {change_set.recorded_change_set_id} fails checks {stopping}; it "
             f"stays open as change set {change_set_id}."
@@ -475,7 +473,7 @@ def _merge(
         historical_note = (
             "Its process checks ran on today's process graph, which the version it recorded "
             "was not checked on. "
-            if set(findings.failing_check_ids) & process_checks
+            if set(findings.failing_check_ids) & process_check_ids(review)
             else ""
         )
         acknowledgement = {
@@ -486,3 +484,14 @@ def _merge(
             "replays_recorded_history": historical,
         }
     api.merge(change_set_id, state.review.head, reason, acknowledgement=acknowledgement)
+
+
+def _failed(review: JsonValue, *, historical: bool) -> list[str]:
+    """The failing and missing checks that stop the replay's merge at the review's head."""
+    findings = review_findings(review)
+    accepted = process_check_ids(review) if historical else set()
+    return [
+        *(check for check in findings.failing_check_ids if check not in accepted),
+        # No merge acknowledges checks that never ran (`_checked_review` runs them first).
+        *(["none ran"] if findings.check_run_missing or findings.conflict_check_missing else []),
+    ]

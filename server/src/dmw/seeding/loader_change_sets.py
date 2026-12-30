@@ -3,21 +3,26 @@ export tell them from recorded ones, and when the loader may merge one."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.checks import CannotRunReason
 from dmw.kernel.refs import CollectionVersionRef
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.review_reads import (
     WITHOUT_BLOCKS,
+    cannot_run_reasons,
     review_findings,
     review_path,
     unchecked_questions_acknowledgement,
+    with_reasons,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from dmw.content.public.reviews import OpenFindings
+    from pydantic import JsonValue
+
     from dmw.seeding.api_client import DmwApiClient
 
 LOADER_TITLE_PREFIX: Final = "Seed "
@@ -66,14 +71,18 @@ def pin_title(seed_name: str, libraries: Sequence[str], *, as_recorded: bool) ->
 def merge_loader_change_set(api: DmwApiClient, change_set_id: str, reason: str) -> str:
     """Merge the change set if its checks pass; a failing check is for a curator to look
     at, so it stops seeding and the change set stays open. Questions the seed holds without
-    an expected answer are acknowledged as the seed holds them, and nothing else is."""
+    an expected answer are acknowledged as the seed holds them, and nothing else is. Checks
+    the engine stopped run once more first (`run_stopped_checks_again`)."""
     review = api.review(change_set_id)
     acknowledgement = None
     if review.open_findings.needs_acknowledgement:
         read = api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)
+        findings = review_findings(read)
+        others = replace(findings, not_runnable_check_ids=(), unchecked_question_ids=())
+        read = run_stopped_checks_again(api, change_set_id, read, blocked=others.any)
         acknowledgement = unchecked_questions_acknowledgement(read)
-        if acknowledgement is None:
-            raise SeedingFailedError(_needs_a_curator(change_set_id, review_findings(read)))
+        if acknowledgement is None and review_findings(read).any:
+            raise SeedingFailedError(_needs_a_curator(change_set_id, read))
     if not review.summary.caller_can_merge:
         message = f"You may not merge change set {change_set_id}: some items lack a curator."
         raise SeedingFailedError(message)
@@ -81,12 +90,27 @@ def merge_loader_change_set(api: DmwApiClient, change_set_id: str, reason: str) 
     return change_set_id
 
 
-def _needs_a_curator(change_set_id: str, findings: OpenFindings) -> str:
+def run_stopped_checks_again(
+    api: DmwApiClient, change_set_id: str, review: JsonValue, *, blocked: bool
+) -> JsonValue:
+    """The review to judge by. Where all that stops its merge is checks the engine stopped for a
+    passing reason (`is_transient`), which say nothing about the content, they run again first, as
+    "Check this version" runs them: once for each change set a load meets. `blocked`: something
+    other than a check that could not run stops it too."""
+    reasons = set[CannotRunReason]().union(*cannot_run_reasons(review).values())
+    if blocked or not reasons or not all(reason.is_transient for reason in reasons):
+        return review
+    api.json("POST", f"/content/change-sets/{change_set_id}/checks")
+    return api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)
+
+
+def _needs_a_curator(change_set_id: str, review: JsonValue) -> str:
     """What stops the loader at a change set, all of what is open, for the log."""
+    findings = review_findings(review)
     return (
         f"The seed's change set {change_set_id} needs a curator's look before merging: "
         f"failing checks {list(findings.failing_check_ids) or 'none'}, not runnable "
-        f"{list(findings.not_runnable_check_ids) or 'none'}, "
+        f"{with_reasons(review, findings.not_runnable_check_ids) or 'none'}, "
         f"{findings.conflict_finding_count} conflicts, "
         f"{findings.open_candidate_count} open duplicate candidates"
         f"{', checks not run' if findings.check_run_missing else ''}"

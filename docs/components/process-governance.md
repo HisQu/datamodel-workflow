@@ -1195,7 +1195,12 @@ setting `new_project_libraries`.
   change set and merge applies, and every check but the process graph's at earlier recorded
   versions (ADR-0037, amendment 4). The composition root hands the seed to the application;
   only `dmw.entry_point` imports seeding. The load runs in the background; a failure is
-  logged and tried again at the next start.
+  logged and tried again at the next start. Where all that stops a change set's merge is
+  checks the engine stopped (out of time, a failed engine), they run once more in the same load,
+  and again at the next start (`run_stopped_checks_again`; checks.md, "Reuse of a report").
+  Findings the load accepts or acknowledges anyway do not keep them from it: an unanswered
+  question, a conflict the recorded merge acknowledged, a replayed version's failing process
+  check. Nothing more is acknowledged for it.
 - **Every project has it.** A new project starts pinning it, with a copy of each starter
   (`services/process/project_starts.py`, `start`), once this start's load has finished
   (`PublishedDmwLibrary`); one made while it loads gets it in the reconciliation after it.

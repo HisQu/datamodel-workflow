@@ -187,11 +187,16 @@ class ProjectChangeSetReads:
         return await in_worker_thread(partial(dependent_moves_at, self._context, compared))
 
     async def changes_between(
-        self, change_set_id: ChangeSetId, *, since: GitObjectId, until: GitObjectId
+        self,
+        change_set_id: ChangeSetId,
+        *,
+        since: GitObjectId,
+        until: GitObjectId,
+        asked_for: ProjectId | None = None,
     ) -> tuple[ItemDiff, ...]:
         """What the change set's commits from `since` to `until` changed, item by item, as
         its diff lists them: the edits a reviewer saved on the head they reviewed, which a
-        talk sends to the agent that proposed it (E2)."""
+        talk sends to the agent that proposed it (E2); `asked_for`, as in `project_change_set`."""
         return await self._read_diff(
             change_set_id,
             lambda store, _record, _base, _head: diff_items(
@@ -201,6 +206,7 @@ class ProjectChangeSetReads:
                 codec=self._context.item_files.rdf,
                 maximum_listed_triples=self._context.maximum_listed_diff_triples,
             ),
+            asked_for=asked_for,
         )
 
     async def touched_items(

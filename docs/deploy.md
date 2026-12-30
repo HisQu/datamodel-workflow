@@ -507,10 +507,8 @@ labelled with the job and capped as the job declares to the fleet. That stack ke
 fixed network and ports, so the fleet runs one rehearsal per host (kind `dmw.sandbox-deploy`),
 a held one included; another waits for the host or takes a free one.
 
-The job has its machine to itself (`class` exclusive): it starts once everything else there has
-ended, and nothing else starts there until it ends, its hold included, so hold one only as long as
-it is used. When the host's Docker doesn't answer the fleet's check in time (exit 125), the fleet
-runs the rehearsal again from its start, twice at most; `fleet why <job>` names each earlier attempt.
+When the host's Docker doesn't answer the fleet's check in time (exit 125), the fleet runs the
+rehearsal again from its start, twice at most; `fleet why <job>` names each earlier attempt.
 
 **Stored data.** With `--from <deployed commit>`, the step first proves the deploy on a
 disposable copy of the deployed shape: that commit's own `deploy_setup.py` writes the

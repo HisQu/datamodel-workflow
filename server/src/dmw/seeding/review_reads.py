@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Final
 from pydantic import TypeAdapter, ValidationError
 
 from dmw.content.public.reviews import OpenFindings
+from dmw.kernel.checks import CannotRunReason
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -37,6 +38,30 @@ def nested_value(value: JsonValue, *path: str) -> JsonValue:
 def review_findings(review: JsonValue) -> OpenFindings:
     """What is open at the head of a review read as JSON (module B's `OpenFindings`)."""
     return _OPEN_FINDINGS.validate_python(nested_value(review, "open_findings"))
+
+
+def process_check_ids(review: JsonValue) -> set[str]:
+    """The IDs of the review head's process checks (the check run's `process` section)."""
+    results = _dicts(nested_value(review, "review", "checks", "process", "results"))
+    return {str(result["check_id"]) for result in results if "check_id" in result}
+
+
+def cannot_run_reasons(review: JsonValue) -> dict[str, set[CannotRunReason]]:
+    """Why each check of the review's head that could not run did not, by its ID: test data
+    checked with the data model and with the process graph has a result in each report."""
+    reasons: dict[str, set[CannotRunReason]] = {}
+    for report in (("results",), ("process", "results")):
+        for result in _dicts(nested_value(review, "review", "checks", *report)):
+            if result.get("cannot_run_reason") is not None:
+                reason = CannotRunReason(str(result["cannot_run_reason"]))
+                reasons.setdefault(str(result["check_id"]), set()).add(reason)
+    return reasons
+
+
+def with_reasons(review: JsonValue, check_ids: tuple[str, ...]) -> list[str]:
+    """The checks as a refusal names them: one that could not run with its reasons."""
+    reasons = cannot_run_reasons(review)
+    return [f"{i} ({', '.join(sorted(reasons[i]))})" if i in reasons else i for i in check_ids]
 
 
 def unchecked_questions_acknowledgement(review: JsonValue) -> dict[str, JsonValue] | None:
@@ -113,18 +138,6 @@ def unrecorded_conflicts(review: JsonValue, change_set: ReplayedChangeSet) -> li
         return ["more conflicts than its review lists"]
     recorded = {conflict.key for conflict in change_set.acknowledged_conflicts or ()}
     return [f"{kind} {term} by {used_by}" for kind, term, used_by in sorted(current - recorded)]
-
-
-def process_check_ids(review: JsonValue) -> set[str]:
-    """The IDs of the review head's process checks (the check run's `process` section)."""
-    results = nested_value(review, "review", "checks", "process", "results")
-    if not isinstance(results, list):
-        return set()
-    return {
-        str(result["check_id"])
-        for result in results
-        if isinstance(result, dict) and "check_id" in result
-    }
 
 
 def _dicts(value: JsonValue) -> list[dict[str, JsonValue]]:
