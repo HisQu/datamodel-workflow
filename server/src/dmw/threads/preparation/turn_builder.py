@@ -214,9 +214,7 @@ class TurnBuilder:
         candidates = settings.routes_for(plan.step_key)
         choice = choose_route(candidates, report, runs)
         if plan.talk is not None:
-            body = await talk_body(
-                self._content, path, plan.talk, route=choice.route, attached=view.attached_connector
-            )
+            body = await talk_body(self._content, view, path, plan.talk, route=choice.route)
         elif plan.turn_kind is TurnKind.STEP:
             body = await self._step_body(view, outline, path, plan)
         else:

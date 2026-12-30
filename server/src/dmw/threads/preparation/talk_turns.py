@@ -32,7 +32,7 @@ from dmw.content.public.process import (
     TalkStepDefinition,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import AgentSessionKey, ChangeSetId
+from dmw.kernel.ids import AgentSessionKey, ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads.domain.entries import AnsweredTalk, HumanStepRequestedPayload
 from dmw.threads.domain.instance_data_draft_lines import instance_data_draft_text
@@ -228,14 +228,15 @@ def reviewed_agent_turn(
 
 async def talk_body(
     content: ContentModule,
+    view: PathView,
     path: Sequence[ThreadEntry],
     talk: TalkPlan,
     *,
     route: TurnRoute,
-    attached: str | None,
 ) -> TurnBody:
     """The reviewed step's tools, skills, output and limits, as its turn had them, with the
-    talk step's prompt; `attached`, the Thread's connector now."""
+    talk step's prompt; `view`, the path's, names the Run's project and its connector now."""
+    attached = view.attached_connector
     earlier = earlier_turn(path, talk.earlier_request)
     request = earlier.request
     if request.step is None:
@@ -255,7 +256,7 @@ async def talk_body(
     template = (await content.process_items.open_prompt(prompt)).template()
     text = template.render(
         {
-            TALK_CHANGES_PLACEHOLDER: await _changes(content, path, talk),
+            TALK_CHANGES_PLACEHOLDER: await _changes(content, view, path, talk),
             TALK_REQUEST_PLACEHOLDER: talk.request,
         }
     )
@@ -383,7 +384,9 @@ def _exchange(turn: EarlierTurn) -> str:
     )
 
 
-async def _changes(content: ContentModule, path: Sequence[ThreadEntry], talk: TalkPlan) -> str:
+async def _changes(
+    content: ContentModule, view: PathView, path: Sequence[ThreadEntry], talk: TalkPlan
+) -> str:
     """What the person changed in what the review showed (E2): a change set's commits saved
     since the head it showed, item by item, or an edited result against the shown one."""
     review = _payload(path, talk.review_entry)
@@ -398,7 +401,7 @@ async def _changes(content: ContentModule, path: Sequence[ThreadEntry], talk: Ta
         and saved.collection == "project_content"
         and saved.head != shown.head
     ):
-        items = await content.project_change_sets.changes_between(
+        items = await content.reads_for(ProjectId.parse(view.project_id)).changes_between(
             ChangeSetId.parse(saved.change_set_id),
             since=GitObjectId.parse(shown.head),
             until=GitObjectId.parse(saved.head),

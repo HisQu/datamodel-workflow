@@ -135,6 +135,7 @@ from dmw.content.services.project.reference_vocabularies import (
 )
 from dmw.content.services.project.term_alignments import ChangeSetAlignments, TermAlignmentService
 from dmw.content.services.project.upstream_previews import BrokenItem, UpstreamPreview
+from dmw.content.services.project_reads import ProjectReads
 from dmw.content.services.reviews.candidates import (
     CandidateListing,
     CandidateService,
@@ -249,6 +250,7 @@ __all__ = [
     "ProjectContentCounts",
     "ProjectContentService",
     "ProjectCurators",
+    "ProjectReads",
     "ReadinessCase",
     "ReadinessCaseKind",
     "RebuildDue",

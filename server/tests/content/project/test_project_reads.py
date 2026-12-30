@@ -17,7 +17,7 @@ from dmw.content.process.bindings import ModuleKind
 from dmw.content.public.corpus import CorpusImportRequest, ImportMode
 from dmw.content.public.process import ValueKind
 from dmw.content.public.project import CheckStart, CreateItem
-from dmw.content.public.versioning import ChangeSetOrigin
+from dmw.content.public.versioning import ChangeSetOrigin, CollectionKind
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
 from dmw.content.versioning.pygit2_store import Pygit2VersionStoreProvider
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -362,7 +362,7 @@ async def test_each_change_set_read_of_a_project_answers_for_its_own_only(
 ) -> None:
     content, own, other = two.content, two.own, two.other
     reads = content.reads_for(own.project)
-    never = ChangeSetId.generate()
+    never, head = ChangeSetId.generate(), GitObjectId(own.head)
     of_content = (other.change_set, never, own.corpus_change_set)
     of_corpora = (other.corpus_change_set, never, own.change_set)
     told: set[str] = set()
@@ -370,7 +370,13 @@ async def test_each_change_set_read_of_a_project_answers_for_its_own_only(
         *((each, reads.change_set(each)) for each in of_content),
         *((each, reads.touched_items(each)) for each in of_content),
         *((each, reads.run_checks(each, CheckStart.REQUESTED)) for each in of_content),
+        *(
+            (each, reads.change_set_head(each, CollectionKind.PROJECT_CONTENT))
+            for each in of_content
+        ),
+        *((each, reads.changes_between(each, since=head, until=head)) for each in of_content),
         *((each, reads.corpus_change_set(each)) for each in of_corpora),
+        *((each, reads.change_set_head(each, CollectionKind.CORPUS)) for each in of_corpora),
     ):
         details = {"resource_kind": "change_set", "change_set_id": str(sent)}
         told.add(await _refused(reading, work, details, set()))
@@ -378,6 +384,7 @@ async def test_each_change_set_read_of_a_project_answers_for_its_own_only(
 
     (touched,) = await reads.touched_items(own.change_set)
     (shown,) = (await reads.change_set(own.change_set)).diff.items
+    assert await reads.change_set_head(own.change_set, CollectionKind.PROJECT_CONTENT) == head
     assert touched.item_id == shown.item_id
     update = await reads.corpus_change_set(own.corpus_change_set)
     assert (update.corpus.project_id, len(update.documents)) == (own.project, 1)
