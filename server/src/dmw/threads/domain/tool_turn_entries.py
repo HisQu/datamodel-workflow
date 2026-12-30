@@ -64,6 +64,12 @@ class ToolInputUse(ThreadsModel):
     input_entry: EntryNumber | None
     """The `step_output` or other entry an input slot was bound to."""
 
+    @property
+    def given_by_the_step(self) -> bool:
+        """The step's own selector gave the value, as its reviewed definition says; else a
+        person, a tool or an earlier step named it."""
+        return self.source == "selector"
+
 
 class ToolVersionsUsed(ThreadsModel):
     """Every exact version a tool turn's input was built from (invariant 2, NFR-16)."""

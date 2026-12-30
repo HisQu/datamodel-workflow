@@ -5,11 +5,13 @@ changed after freezing fails the read instead of being swapped."""
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING
 
 from dmw.content.public.corpus import DocumentVersion
 from dmw.content.public.process import ANNOTATION_SET_SCHEMA, ArtifactContent
 from dmw.content.public.project import FewShotExampleVersion, ProcessItemVersion
+from dmw.content.public.services import open_item_or_document
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentRef, VersionRef
 from dmw.threads.frozen_scopes.models import (
@@ -19,11 +21,11 @@ from dmw.threads.frozen_scopes.models import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Awaitable, Callable, Sequence
 
     from dmw.content import ContentModule
     from dmw.content.public.corpus import RecordSet
-    from dmw.content.public.services import ProjectReads
+    from dmw.content.public.project import ProjectItemVersion
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import CollectionVersionRef
     from dmw.threads.frozen_scopes.manifests import ManifestBuilder
@@ -34,16 +36,21 @@ async def freeze_record_units(  # noqa: PLR0913 - the content, the set, then the
     manifest: ManifestBuilder,
     table: str,
     *,
-    project_id: ProjectId,
+    asked_for: ProjectId | None,
     record_kind: str,
     corpus_version: CollectionVersionRef,
     items: Sequence[str],
     subject: VersionRef | None,
 ) -> DerivedRecordsScope:
     """Add one `record` unit per document the subject and `items` read to `table`, and say
-    which item reads which; with no complete set, add none and say so. Each of `items` is
-    read as one of the project's (`ProjectReads.item_or_document`)."""
-    reads = content.reads_for(project_id)
+    which item reads which; with no complete set, add none and say so. Each of `items`
+    is read as one of the project `asked_for` (`ProjectReads.item_or_document`); with none, where
+    the step's own selector gave them, as a run resolves its definition (PG-5)."""
+    open_named = (
+        partial(open_item_or_document, content)
+        if asked_for is None
+        else content.reads_for(asked_for).item_or_document
+    )
     record_set = await content.corpora.derived_records.complete_set(corpus_version, record_kind)
     in_version = {
         reference.item_id: reference
@@ -53,7 +60,7 @@ async def freeze_record_units(  # noqa: PLR0913 - the content, the set, then the
     candidates: list[RecordedCandidate] = []
     left_out: list[LeftOutCandidate] = []
     for item in dict.fromkeys(items):
-        document = await item_document(reads, item)
+        document = await item_document(open_named, item)
         current = in_version.get(document.item_id) if document is not None else None
         if document is None:
             left_out.append(LeftOutCandidate(item=item, reason="no_document"))
@@ -86,12 +93,14 @@ async def record_text(content: ContentModule, scope: DerivedRecordsScope, docume
     return record.text()
 
 
-async def item_document(reads: ProjectReads, item: str) -> VersionRef | None:
+async def item_document(
+    open_named: Callable[[VersionRef], Awaitable[ProjectItemVersion | DocumentVersion]], item: str
+) -> VersionRef | None:
     """The document version an item comes from: a segment's document, a document itself, a
     few-shot example's source or an annotation set's document; `None` if it names none."""
     if "#" in item:
         return SegmentRef.parse(item).document
-    opened = await reads.item_or_document(VersionRef.parse(item))
+    opened = await open_named(VersionRef.parse(item))
     if isinstance(opened, DocumentVersion):
         return opened.reference
     if isinstance(opened, FewShotExampleVersion):

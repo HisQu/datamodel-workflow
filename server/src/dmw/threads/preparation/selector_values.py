@@ -190,7 +190,8 @@ class SelectorValueReader:
             references,
             subject.document_reference if subject is not None else None,
             bindings,
-            project_id=project_id,
+            # Whoever else named them, the Run's project is asked for each.
+            asked_for=None if use is not None and use.given_by_the_step else project_id,
         )
         return RenderedValue(ValueKind.TEXT_UNITS, frozen.model_dump(mode="json"), read)
 

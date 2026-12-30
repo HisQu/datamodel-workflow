@@ -172,7 +172,7 @@ async def _frozen(
             content,
             manifest,
             table,
-            project_id=PROJECT,
+            asked_for=PROJECT,
             record_kind=KIND,
             corpus_version=version,
             items=items,

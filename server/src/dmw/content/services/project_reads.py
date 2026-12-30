@@ -65,12 +65,7 @@ class ProjectReads:
         project's corpora: for a value whose references may name either."""
         await self._content.collection_versions.require_in_project(self._project_id, reference)
         with _one_miss(reference):
-            try:
-                return await self._content.project_content.open_item(reference)
-            except DmwError as error:
-                if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
-                    raise
-            return await self._content.corpora.open_document(reference)
+            return await open_item_or_document(self._content, reference)
 
     async def picked_items(
         self, references: Iterable[VersionRef], at: CollectionVersionRef
@@ -127,6 +122,19 @@ class ProjectReads:
         return await change_sets.changes_between(
             change_set_id, since=since, until=until, asked_for=self._project_id
         )
+
+
+async def open_item_or_document(
+    content: ContentModule, reference: VersionRef
+) -> ProjectItemVersion | DocumentVersion:
+    """What a reference inside a reviewed definition names, as a run resolves it: no project is
+    asked. A reference anyone else names goes through `ProjectReads.item_or_document`."""
+    try:
+        return await content.project_content.open_item(reference)
+    except DmwError as error:
+        if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+            raise
+    return await content.corpora.open_document(reference)
 
 
 @contextmanager
