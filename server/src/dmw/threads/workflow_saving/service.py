@@ -98,7 +98,7 @@ class WorkflowSaving:
         path = await self._context.log.read_path(thread, after=0, limit=saved_at)
         picked = read_picks(path, picks, saved_at=saved_at)
         pinned = {
-            position: await self._pinned_definition(entry.step)
+            position: await self._pinned_definition(thread.project_id, entry.step)
             for position, entry in enumerate(picked)
             if entry.step is not None
         }
@@ -156,9 +156,11 @@ class WorkflowSaving:
             ),
         )
 
-    async def _pinned_definition(self, step: str) -> StepDefinition:
-        content = await self._context.content.process_items.open_step(VersionRef.parse(step))
-        return content.definition
+    async def _pinned_definition(self, project_id: ProjectId, step: str) -> StepDefinition:
+        """The step version the entry ran, asked of the project before it is opened."""
+        reference, content = VersionRef.parse(step), self._context.content
+        await content.collection_versions.require_in_project(project_id, reference)
+        return (await content.process_items.open_step(reference)).definition
 
     async def _resolved(
         self,

@@ -455,7 +455,7 @@ Each holds exactly its ceiling in `[baselines]`: growth needs that line raised i
 | `scripts/core_boundary_baseline.toml` | 2905 |
 | `scripts/file_size_baseline.toml` | 3 |
 | `scripts/line_length_baseline.toml` | 2533 |
-| `scripts/one_owner_baseline.toml` | 134 |
+| `scripts/one_owner_baseline.toml` | 133 |
 | `scripts/test_waits_baseline.toml` | 36 |
 | `scripts/typing_escapes_baseline.toml` | 26 |
 | `server/src/dmw/content/process/typed_wiring_baseline.toml` | 2 |

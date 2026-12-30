@@ -1,6 +1,6 @@
 """Mapping a recorded Thread onto this server: pure functions (Thread import).
 
-- **IDs.** Every UUID or 40-digit hexadecimal ID in the recording that is local to the
+- **IDs.** Every UUID or Git object ID in the recording that is local to the
   recording server (project, users, Thread, turns, collections and their versions,
   documents, change sets and their heads) is replaced by this server's, in every text of
   every entry. Item versions are blob-level and stay: they must resolve here as they are.
@@ -17,6 +17,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import GIT_OBJECT_ID_FORM, version_references_in
 from dmw.threads.domain.entries import ThreadEntry, ThreadStartedPayload
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import (
@@ -39,10 +40,8 @@ if TYPE_CHECKING:
     from dmw.threads.domain.recordings import RecordedThread
 
 _UUID: Final = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-_HEX_ID: Final = r"(?<![0-9a-f])[0-9a-f]{40}(?![0-9a-f])"
+_HEX_ID: Final = rf"(?<![0-9a-f]){GIT_OBJECT_ID_FORM}(?![0-9a-f])"
 LOCAL_ID: Final = re.compile(rf"{_UUID}|{_HEX_ID}")
-VERSION_REFERENCE: Final = re.compile(rf"(?P<id>{_UUID})@(?P<version>[0-9a-f]{{40}})(?![0-9a-f])")
-"""An item, document or collection version: `<id>@<blob or commit>`."""
 TURN_ID_FIELD: Final = "turn_id"
 
 
@@ -220,22 +219,12 @@ def started_payload(entries: tuple[ThreadEntry, ...]) -> ThreadStartedPayload:
 
 def version_references(entries: tuple[ThreadEntry, ...]) -> frozenset[str]:
     """Every `<id>@<version>` text the entries hold: item, document and collection versions,
-    and the document part of segment references."""
-    found: set[str] = set()
-
-    def visit(value: JsonValue) -> None:
-        if isinstance(value, str):
-            found.update(match.group(0) for match in VERSION_REFERENCE.finditer(value))
-        elif isinstance(value, list):
-            for member in value:
-                visit(member)
-        elif isinstance(value, dict):
-            for member in value.values():
-                visit(member)
-
-    for entry in entries:
-        visit(entry.payload.model_dump(mode="json"))
-    return frozenset(found)
+    and the document part of segment references, in keys and texts."""
+    return frozenset(
+        str(reference)
+        for entry in entries
+        for reference in version_references_in(entry.payload.model_dump_json())
+    )
 
 
 def _entry(

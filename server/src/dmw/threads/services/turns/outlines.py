@@ -21,6 +21,7 @@ from dmw.content.public.process import (
     WiringFacts,
     WorkspaceFileResponse,
 )
+from dmw.kernel.ids import ProjectId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import (
     ForkOriginPayload,
@@ -33,12 +34,14 @@ from dmw.threads.domain.turn_entries import StepPlacement
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
 from dmw.threads.preparation.step_catalogue.batch_catalogue import SUB_RUN_TOOLS
 from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOL_PERMISSIONS
+from dmw.threads.services.thread_log.guards import invalid_binding
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.content import ContentModule
     from dmw.content.public.process import FlatStep, StepPlan, WorkflowPlanner
+    from dmw.kernel.ids import CollectionId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import StepKind
 
@@ -71,6 +74,16 @@ def current_content_version(entries: Sequence[ThreadEntry]) -> str | None:
     return version
 
 
+def _path_project(entries: Sequence[ThreadEntry]) -> ProjectId:
+    """The project the path's first entry started it in."""
+    payloads = (entry.payload for entry in entries)
+    return next(
+        ProjectId.parse(payload.project_id)
+        for payload in payloads
+        if isinstance(payload, ThreadStartedPayload)
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class PlannedOutline:
     """A Workflow version as a path follows it: the runner's outline, and what module B
@@ -82,17 +95,34 @@ class PlannedOutline:
 
 @final
 class OutlineReader:
-    __slots__ = ("_cache", "_content")
+    __slots__ = ("_cache", "_content", "_own_content")
 
     def __init__(self, content: ContentModule) -> None:
         self._content = content
         self._cache: OrderedDict[tuple[str, str], PlannedOutline] = OrderedDict()
+        self._own_content: set[tuple[ProjectId, CollectionId]] = set()
+        """Each project with its content collection, once asked: one pair a project, for good."""
 
     async def path_planned(self, entries: Sequence[ThreadEntry]) -> PlannedOutline | None:
-        """The Workflow the path follows, at the content version it is bound to."""
+        """The Workflow the path follows, at the content version it is bound to, which is a
+        version of the path's own project (`require_own_content`)."""
         workflow = current_workflow(entries)
         version = current_content_version(entries)
-        return None if version is None else await self.planned(workflow, version)
+        if workflow is None or version is None:
+            return None
+        await self.require_own_content(_path_project(entries), version)
+        return await self.planned(workflow, version)
+
+    async def require_own_content(self, project_id: ProjectId, content_version: str) -> None:
+        """Return if `content_version` is of this project's own content; every other gets one
+        answer. Asked of a kept outline too: the cache serves every project."""
+        collection_id = CollectionVersionRef.parse(content_version).collection_id
+        if (project_id, collection_id) in self._own_content:
+            return
+        content = await self._content.project_content.project_content(project_id)
+        if content.collection_id != collection_id:
+            raise invalid_binding(field="content_version", rule="is not this project's content")
+        self._own_content.add((project_id, collection_id))
 
     async def path_outline(self, entries: Sequence[ThreadEntry]) -> WorkflowOutline | None:
         """The outline of the Workflow the path follows (`path_planned`)."""
