@@ -79,7 +79,8 @@ class CheckStatus(StrEnum):
     CANNOT_RUN = "cannot_run"
     NOT_CHECKED = "not_checked"
     """A competency question with nothing to compare: no query, or no expected answer. It
-    never passes, and needs no acknowledgement: it asks, it does not check (PG-4)."""
+    never passes, and needs no acknowledgement: it asks, it does not check (PG-4). Also a run's
+    process checks that its caller left out (module B's `PROCESS_GRAPH_NOT_CHECKED`, PRV-197)."""
 
 
 OPEN_CHECK_STATUSES: Final = frozenset({CheckStatus.FAILED, CheckStatus.CANNOT_RUN})

@@ -7,6 +7,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { CheckReport, CheckResult, ResultFinding } from "../../../api/content/reviewDecoders";
 import i18n from "../../../i18n";
+import { reviewLead } from "../focus/leadFacts";
+import ChecksPanel from "../page/ChecksPanel";
+import { fictionalReview } from "../state/reviewFixtures";
 import CheckReportChip from "./CheckReportChip";
 import CheckResultList from "./CheckResultList";
 
@@ -28,6 +31,8 @@ const shapes = (
   cannotRunReason: null,
   solutionCount: null,
 });
+
+const LEFT_OUT: CheckResult = { ...shapes("not_checked", []), checkId: "process:run", kind: "run" };
 
 const visibleText = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 const list = (results: readonly CheckResult[]) => renderToStaticMarkup(createElement(CheckResultList, { results }));
@@ -74,6 +79,31 @@ describe("check findings by severity (#236)", () => {
       `${i18n.t("reviews.checks.status.pass")} · ${i18n.t("reviews.checks.severityCounts.info", { count: 1 })}`,
     );
   });
+
+  it.each([
+    ["en", "pass", "Pass · process graph not checked"],
+    ["de", "pass", "Bestanden · Prozessgraph nicht geprüft"],
+    ["de", "fail", "Fehlgeschlagen · Prozessgraph nicht geprüft"],
+  ] as const)(
+    "says beside the status that the process graph was left out (%s, %s)",
+    async (language, status, words) => {
+      await i18n.changeLanguage(language);
+      const results = [shapes(status, [])];
+      const chip = (processResults: CheckReport["processResults"]) =>
+        visibleText(rollup({ status, summary: null, results, processResults })).trim();
+      const alone = i18n.t(`reviews.checks.status.${status}`);
+      const checks = { checkRunId: "fictional", status, results, processResults: [LEFT_OUT] };
+      const review = fictionalReview({ checks });
+      const panel = visibleText(renderToStaticMarkup(createElement(ChecksPanel, { review })));
+
+      expect(chip([LEFT_OUT])).toBe(words);
+      // A run without the section, or with an unanswered question in it, says nothing of the kind.
+      expect(chip(null)).toBe(alone);
+      expect(chip([{ ...LEFT_OUT, checkId: "question@1", kind: "competency_question" }])).toBe(alone);
+      expect(panel).toContain(words);
+      expect(reviewLead(review, []).checks).toMatchObject({ total: 1, notChecked: 0 });
+    },
+  );
 
   it("shows a passing check with warnings in the warning look, and one with info only in the info look", () => {
     const warned = list([

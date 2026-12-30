@@ -3,7 +3,8 @@ ships, into the installation's project "DMW", through the API, signed in as the 
 
 The composition root (`dmw.entry_point`) reads it and hands it to the application with a
 transport that answers in the server's process. Seeding stays an API client: the load passes
-every check, change set and merge any client's would, and adds only what is missing.
+the change sets and merges any client's would, and adds only what is missing. Of the versions
+its history records, only the last has its process graph checked (amendment 4, PRV-197).
 """
 
 from __future__ import annotations
@@ -31,6 +32,8 @@ class ShippedDmwLibrary:
     seed: ProcessSeed
     declaring_item: ItemId
     """Its bindings artifact: whichever project holds it holds the DMW library."""
+    check_every_version: bool = False
+    """Check the process graph of every recorded version, for the test that proves they pass."""
 
     @classmethod
     def read(cls, directory: Path) -> Self:
@@ -51,4 +54,5 @@ class ShippedDmwLibrary:
             project_name=DMW_LIBRARY_NAME,
             user=api.signed_in_user(),
             project_id=project_id,
+            only_last_version_checks_process=not self.check_every_version,
         )

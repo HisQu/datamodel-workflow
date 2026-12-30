@@ -109,6 +109,18 @@ class InstallationService:
     async def close_session(self, session: Session) -> None:
         await self._sessions.log_out(session.id)
 
+    async def loads_own_library(self, session: Session, project_id: ProjectId) -> bool:
+        """Whether a request of `session` in the project is the installation's own load of the
+        library it ships: a session `open_session` started, in the DMW project. An account's
+        role or permissions never make it one."""
+        account = await self._storage.users.find_installation()
+        return (
+            session.authentication_method is AuthenticationMethod.INSTALLATION
+            and account is not None
+            and session.user_id == account.id
+            and project_id == await self.dmw_project()
+        )
+
     async def dmw_project(self) -> ProjectId | None:
         """The DMW project, once the installation has one."""
         project = await self._storage.projects.find_installation_owned()

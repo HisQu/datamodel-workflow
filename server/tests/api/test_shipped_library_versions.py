@@ -10,11 +10,14 @@ MongoDB; the shipped library and a fictional administrator."""
 
 from __future__ import annotations
 
+import os
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
 from dmw.content.public.project import (
+    CheckedGraph,
+    CompetencyQuestionContent,
     FewShotExampleContent,
     OntologyModuleContent,
     ShapesContent,
@@ -22,10 +25,16 @@ from dmw.content.public.project import (
 )
 from dmw.content.rdf.canonical_graphs import CanonicalGraph, canonical_graph
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
+from dmw.seeding import DmwApiClient, read_process_seed
 from dmw.seeding.item_replacement import written_reference
-from tests.api.library_extraction import current_library
+from dmw.seeding.review_reads import WITHOUT_BLOCKS, review_path
+from tests.api.library_extraction import LIBRARY, current_library
+from tests.api.old_release import REPOSITORY_VARIABLE, git_in
+from tests.api.previous_release import previous_release
 from tests.api.shipped_library import SHIPPED_LIBRARY_GROUP
 from tests.api.test_dmw_library import _log_in_headers
+from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
+from tests.support import at, each
 
 if TYPE_CHECKING:
     from dmw.seeding.process_seed import SeedItem
@@ -65,6 +74,61 @@ def test_the_installed_library_holds_the_versions_the_library_tests_seed(
         assert set(start.items) - set(seeded) == set(), "installed beyond the seeded items"
         differences = differing(start)
         assert not differences, "\n".join(differences)
+
+
+@pytest.mark.library_install
+@pytest.mark.xdist_group(SHIPPED_LIBRARY_GROUP)
+def test_every_recorded_version_passes_what_the_shipped_load_leaves_out(
+    shipped_library_world: ShippedLibraryWorld,
+) -> None:
+    """Spec: ADR-0037, amendment 4: a shipped load checks the process graph at its last recorded
+    version only, so the gate's one install checks it at each: with every process shapes item and
+    question the library held there, nothing left out, and nothing that cannot run. The data
+    model fails nowhere. A failing process check is waived at a replay, as before."""
+    api = DmwApiClient(TestClientTransport(shipped_library_world.client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
+    path = f"/projects/{shipped_library_world.starts.first.library}/content/change-sets"
+    listed = api.json("GET", path, query={"state": "merged", "limit": "200"})
+    merged = {str(at(entry, "title")): entry for entry in each(listed)}
+    checks: set[str] = set()
+    for change_set in (c for past in read_process_seed(LIBRARY).history for c in past.change_sets):
+        for item in change_set.items:
+            checks.discard(item.item_id)
+            if item.file is not None and _is_process_check(item.file):
+                checks.add(item.item_id)
+        title = change_set.replay_title
+        change_set_id = str(at(merged[title], "change_set_id"))
+        review = api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)
+        run, head = at(review, "review", "checks"), at(merged[title], "merge", "change_set_head")
+        assert str(at(run, "version")).endswith(f"@{head}"), title
+        assert at(review, "conflict_check", "conflict_check_id"), title
+        assert {at(result, "status") for result in each(run, "results")} <= {"pass", "not_checked"}
+        if {item.kind for item in change_set.items} <= {"ontology_module"}:
+            continue  # a domain module alone never reaches the process graph
+        results = {str(at(r, "check_id")).split("@")[0]: r for r in each(run, "process", "results")}
+        assert {"process:consistency", "process:unsatisfiable_classes"} | checks <= set(results)
+        assert "process:run" not in results, title
+        assert "cannot_run" not in {at(result, "status") for result in results.values()}, title
+
+
+def _is_process_check(file: str) -> bool:
+    content = read_item_file(file.encode()).content
+    return isinstance(content, ShapesContent | CompetencyQuestionContent) and (
+        content.graph is CheckedGraph.PROCESS
+    )
+
+
+def test_each_history_file_new_since_the_last_release_replays_after_the_ones_it_had() -> None:
+    """Spec: ADR-0037, amendment 4: histories replay in file-name order and only the last version
+    has its process graph checked. A new file that sorts before one an installation already
+    replayed would never be last there: number it after them (renaming it is free until then)."""
+    repository = os.environ.get(REPOSITORY_VARIABLE) or LIBRARY
+    folder = f"{previous_release()}:server/seed/library/history"
+    listed = git_in(repository, "ls-tree", "--name-only", folder)
+    assert listed.returncode == 0, listed.stderr.decode(errors="replace")
+    had = set(listed.stdout.decode().split())
+    new = {path.name for path in (LIBRARY / "history").glob("*.json")} - had
+    assert not [name for name in sorted(new) if name < max(had)]
 
 
 def _holds(stored: bytes, item: SeedItem) -> bool:

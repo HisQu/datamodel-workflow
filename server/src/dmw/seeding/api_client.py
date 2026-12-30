@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Final, Literal
 
 from pydantic import ValidationError
 
+from dmw.content.public.project import ProcessChecks
 from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding.change_set_answers import ApiRead, ChangeSetHead, ChangeSetSummary, ReviewState
 from dmw.seeding.failures import SeedingFailedError
@@ -280,7 +281,7 @@ class DmwApiClient:
             raise SeedingFailedError(message)
         return proposed
 
-    def propose_unless_unchanged(
+    def propose_unless_unchanged(  # noqa: PLR0913 - one proposal, by keyword
         self,
         project_id: str,
         title: str,
@@ -288,6 +289,7 @@ class DmwApiClient:
         *,
         client_key: str | None,
         exact_items: bool = False,
+        process_checks: ProcessChecks = ProcessChecks.AS_TOUCHED,
     ) -> ChangeSetHead | None:
         """The proposed change set; `None` when every edit would store what the project
         holds, so the server opened none (`nothing_to_change`). `exact_items` keeps the items
@@ -295,6 +297,8 @@ class DmwApiClient:
         body: dict[str, JsonValue] = {"title": title, "edits": list(edits)}
         if exact_items:
             body["exact_items"] = True
+        if process_checks is not ProcessChecks.AS_TOUCHED:
+            body["process_checks"] = process_checks.value
         if client_key is not None:
             body["client_key"] = client_key
         path = f"/projects/{project_id}/content/change-sets"

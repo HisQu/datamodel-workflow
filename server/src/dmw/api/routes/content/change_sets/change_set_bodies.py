@@ -9,7 +9,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.api.routes.content.change_sets.readiness_bodies import DataModelReadinessBody
 from dmw.api.routes.content.project_content.ontology_bodies import TermLabelBody
-from dmw.content.public.project import ChangeSetEditBody, FieldDiff, ProjectItemKind
+from dmw.content.public.project import (
+    ChangeSetEditBody,
+    FieldDiff,
+    ProcessChecks,
+    ProjectItemKind,
+)
 from dmw.content.public.reviews import TermChangeKind
 from dmw.content.public.versioning import ChangeSetEvent, ChangeSetState, FileChangeKind
 from dmw.kernel.checks import (
@@ -55,6 +60,11 @@ class ChangeSetProposalBody(_Body):
         description="Item edits of the first commit; edits that change nothing open no change set."
     )
     exact_items: bool = Field(default=False, description=EXACT_ITEMS_DESCRIPTION)
+    process_checks: ProcessChecks = Field(
+        default=ProcessChecks.AS_TOUCHED,
+        description="Which process graph checks the proposal's run holds. Only the installation "
+        "may choose another than the default, for its load of the library it ships.",
+    )
 
 
 class ChangeSetCommitBody(_Body):

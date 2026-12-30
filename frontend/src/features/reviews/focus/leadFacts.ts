@@ -2,7 +2,7 @@ import type { CheckResult, Review } from "../../../api/content/reviewDecoders";
 import type { OutlineRow } from "../outline/reviewOutline";
 import { findingUnits } from "../state/findingUnits";
 import { servedAction } from "../state/decisionRules";
-import { severityCounts, statusCounts } from "../checks/checkRollup";
+import { isProcessGraphNotChecked, severityCounts, statusCounts } from "../checks/checkRollup";
 
 /**
  * What a review leads with (Johannes, 14 Dec 14:20 to 14:26): the facts DMW itself can state about a change, from its
@@ -41,7 +41,8 @@ export function reviewLead(review: Review, rows: readonly OutlineRow[]): ReviewL
     kinds.set(change.iri, [...(kinds.get(change.iri) ?? []), ...change.kinds]);
   }
   const terms = rows.filter((row) => row.unit.kind === "term");
-  const results = review.checks === null ? null : [...review.checks.results, ...(review.checks.processResults ?? [])];
+  const ran = review.checks?.processResults?.filter((result) => !isProcessGraphNotChecked(result)) ?? [];
+  const results = review.checks === null ? null : [...review.checks.results, ...ran];
   const counts = statusCounts(results ?? []);
   const refusal = servedAction(review, "merge")?.refusal;
   return {

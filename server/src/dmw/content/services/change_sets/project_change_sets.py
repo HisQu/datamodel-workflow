@@ -18,6 +18,7 @@ from dmw.content.services.change_sets.change_set_heads import touched_items
 from dmw.content.services.change_sets.change_set_reads import diff_base
 from dmw.content.services.change_sets.check_runs import (
     ChangeScope,
+    ProcessChecks,
     VersionChecks,
     check_model_version,
     run_checks_at,
@@ -123,6 +124,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         admit_pins: PinAdmission,
         admit_kinds: KindAdmission = ANY_ITEM_KIND,
         exact_items: bool = False,
+        process_checks: ProcessChecks = ProcessChecks.AS_TOUCHED,
     ) -> ChangeSetView | NothingToChange:
         """Open a change set on the latest model version with `edits`, and check it.
 
@@ -131,7 +133,8 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         `NothingToChange`. If `main` moved in between, they are planned again on the
         change set's base. `admit_pins` and `admit_kinds` are asked on each base they are
         planned on (JD-2). `exact_items` keeps every item as declared, a new Workflow under
-        a held name included (`plan_project_edits`); its caller admits it.
+        a held name included (`plan_project_edits`); its caller admits it, and any other
+        `process_checks` than the default: which process checks this proposal's own run holds.
         `key_shared`: the key is module B's own, its first proposer's change set anyone's."""
         collection = await self._project_content.open_project_content(project_id, actor)
         planning = partial(
@@ -145,7 +148,9 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             )
             if existing is not None:
                 await ensure_proposal_branch(self._context, existing)
-                return await self._resume_proposal(existing, edits, existing.opened_by, planning)
+                return await self._resume_proposal(
+                    existing, edits, existing.opened_by, planning, process_checks
+                )
         main_head = await self._project_content.latest_version(project_id)
         plan = await planning(collection.collection_id, main_head.commit, edits)
         if not plan.changes:
@@ -162,7 +167,9 @@ class ProjectChangeSetService(ProjectChangeSetReads):
                 description=description,
                 origin=origin,
             )
-            return await self._resume_proposal(record, edits, record.opened_by, planning)
+            return await self._resume_proposal(
+                record, edits, record.opened_by, planning, process_checks
+            )
         record = await self._change_sets.open_change_set(
             collection_id=collection.collection_id,
             title=title,
@@ -176,7 +183,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             if not await scrap_unchanged(self._change_sets, record, actor):
                 return await self.change_set_view(record.change_set_id)
             return NothingToChange(CollectionVersionRef(record.collection_id, record.base_commit))
-        await self.run_checks(record.change_set_id)
+        await self.run_checks(record.change_set_id, process_checks=process_checks)
         return await self.change_set_view(record.change_set_id, written=head)
 
     async def propose_change_set(  # noqa: PLR0913 - one proposal, by keyword
@@ -218,6 +225,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         edits: Sequence[ProjectEdit],
         actor: UserId,
         planning: _Planning,
+        process_checks: ProcessChecks,
     ) -> ChangeSetView:
         written = None
         view = await self.change_set_view(record.change_set_id)
@@ -234,7 +242,9 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             written = await commit_initial(self._context, record, first)
             view = await self.change_set_view(record.change_set_id)
         if view.diff.head != record.base_commit:
-            await self.run_checks(record.change_set_id, checks.CheckStart.RESUME)
+            await self.run_checks(
+                record.change_set_id, checks.CheckStart.RESUME, process_checks=process_checks
+            )
         await complete_proposal(self._context, view.record, head=view.diff.head)
         return await self.change_set_view(record.change_set_id, written=written)
 
@@ -358,7 +368,11 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         return await self.change_set_view(change_set_id)
 
     async def run_checks(
-        self, change_set_id: ChangeSetId, start: checks.CheckStart = checks.CheckStart.AFTER_WRITE
+        self,
+        change_set_id: ChangeSetId,
+        start: checks.CheckStart = checks.CheckStart.AFTER_WRITE,
+        *,
+        process_checks: ProcessChecks = ProcessChecks.AS_TOUCHED,
     ) -> CheckRun | None:
         """Check the data model, then the conflicts, at the change set's head (`head_checks`);
         `None` where a write's or a resume's check stores nothing (`check_head`)."""
@@ -377,6 +391,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
                 collection_id=collection.collection_id,
                 commit=head,
                 change=await in_worker_thread(read_change),
+                process_checks=process_checks,
                 view=start is checks.CheckStart.REVIEW_OPEN,
             )
             await self._run_conflict_check(record, collection, head, run)

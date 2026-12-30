@@ -15,10 +15,11 @@ report joins the same check run.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 from functools import partial
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.domain.project_items import CheckRun, CheckRunId
+from dmw.content.domain.project_items import PROCESS_GRAPH_NOT_CHECKED, CheckRun, CheckRunId
 from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.process_graph import GraphUse, change_context
 from dmw.content.project.check_requests import (
@@ -63,6 +64,18 @@ PROCESS_CHECK_TRIGGERS: Final = PROCESS_ITEM_KINDS | {
 the process ontology (`touches_process_checks`)."""
 
 
+class ProcessChecks(StrEnum):
+    """Which process checks a proposal's run holds. Any but the default is only for the
+    installation's load of the library it ships (ADR-0037, amendment 4)."""
+
+    AS_TOUCHED = "as_touched"
+    """The process graph is checked if the change touches it (`touches_process_checks`)."""
+    OMITTED = "omitted"
+    """It is not, and a run whose change touches it says so (`PROCESS_GRAPH_NOT_CHECKED`)."""
+    ALWAYS = "always"
+    """It is checked whatever the change touches."""
+
+
 @dataclass(frozen=True, slots=True)
 class VersionChecks:
     """The checks of one merged version: the model's, and its process graph's."""
@@ -104,15 +117,21 @@ async def run_checks_at(  # noqa: PLR0913 - keyword-only facts of one check run
     collection_id: CollectionId,
     commit: GitObjectId,
     change: ChangeScope | None,
+    process_checks: ProcessChecks = ProcessChecks.AS_TOUCHED,
     view: bool = False,
 ) -> CheckRun:
     """`change` is `None` where only the model's checks matter (a base the conflict check
     compares with, `base_check_run`): no change context, no process checks. `view`: a page's
     own look, which may read a kept report that met the time limit (`CheckResultCache.run`)."""
     version = CollectionVersionRef(collection_id=collection_id, commit=commit)
-    wants_process_checks = change is not None and await in_worker_thread(
-        lambda: touches_process_checks(context.open_store(collection_id), commit, change)
+    concerns_process = change is not None and (
+        process_checks is ProcessChecks.ALWAYS
+        or await in_worker_thread(
+            lambda: touches_process_checks(context.open_store(collection_id), commit, change)
+        )
     )
+    omitted = concerns_process and process_checks is ProcessChecks.OMITTED
+    wants_process_checks = concerns_process and not omitted
     curators = (
         await module_curators(context, version, change.project_id)
         if change is not None and wants_process_checks
@@ -157,7 +176,7 @@ async def run_checks_at(  # noqa: PLR0913 - keyword-only facts of one check run
             await context.check_results.run(context.check_engine, process_request, view=view)
         )
         if process_request is not None
-        else None
+        else (PROCESS_GRAPH_NOT_CHECKED if omitted else None)
     )
     run = CheckRun(
         check_run_id=CheckRunId.generate(),

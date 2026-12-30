@@ -19,6 +19,11 @@ export function statusCounts(results: readonly CheckResult[]): Readonly<Record<C
   return counts;
 }
 
+/** The one process result of a run that left the process graph out (the server's `PROCESS_GRAPH_NOT_CHECKED`). */
+export function isProcessGraphNotChecked(result: CheckResult): boolean {
+  return result.checkId === "process:run" && result.kind === "run" && result.status === "not_checked";
+}
+
 /** How many listed findings carry each severity, and how many findings have none stated: unlisted ones, a readiness case's. */
 export interface SeverityCounts {
   readonly bySeverity: Readonly<Record<FindingSeverity, number>>;

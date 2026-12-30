@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from dmw.accounts import SystemGroup
 from dmw.api.application import create_app
+from dmw.kernel.ids import ProjectId
 from tests.accounts.support import CREATOR_CURATES_NOTHING
 from tests.api.account_signup import verify_and_approve
 from tests.api.project_groups import curate_kind, project_group_id
@@ -414,3 +415,23 @@ def test_keeping_declared_items_needs_project_administration(client: TestClient)
         path, headers=administrator, json={**_proposal(), "title": "Again", "exact_items": True}
     )
     assert kept.status_code == 201, kept.text
+
+
+@pytest.mark.parametrize("selection", ["omitted", "always"])
+def test_nobody_but_the_installations_load_chooses_a_proposals_process_checks(
+    client: TestClient, selection: str
+) -> None:
+    """Spec: ADR-0037, amendment 4: an administrator of the installation and of the project is
+    refused before anything is written, the retry key included; without the choice it passes."""
+    project, administrator, _, _ = _project_with_reader(client)
+    path = f"/api/projects/{project}/content/change-sets"
+    body = {**_proposal(), "client_key": "fictional-key"}
+
+    refused = client.post(path, headers=administrator, json={**body, "process_checks": selection})
+
+    _assert_problem(refused, 403, "permission_denied")
+    changes = client.app_state["application_resources"].content.project_change_sets
+    assert client.portal is not None
+    keyed = client.portal.call(changes.keyed_change_set, ProjectId.parse(project), "fictional-key")
+    assert keyed is None
+    assert client.post(path, headers=administrator, json=body).status_code == 201

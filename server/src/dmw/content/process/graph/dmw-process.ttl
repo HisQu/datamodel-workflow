@@ -1159,8 +1159,8 @@ dmwp:CheckCannotRun a owl:NamedIndividual , dmwp:CheckOutcome ;
 
 dmwp:CheckNotChecked a owl:NamedIndividual , dmwp:CheckOutcome ;
     rdfs:label "not checked"@en , "nicht geprüft"@de ;
-    obo:IAO_0000115 "A competency question with nothing to compare: it has no query or no expected answer, so it asks and does not check."@en ,
-        "Eine Kompetenzfrage ohne Vergleichsgrundlage: Sie hat keine Abfrage oder keine erwartete Antwort, fragt also und prüft nicht."@de ;
+    obo:IAO_0000115 "The check was left undone, so it neither passed nor failed: a competency question with no query or no expected answer, which asks and does not check, or a check its run left out."@en ,
+        "Die Prüfung blieb aus und ist daher weder bestanden noch nicht bestanden: eine Kompetenzfrage ohne Abfrage oder ohne erwartete Antwort, die fragt und nicht prüft, oder eine Prüfung, die ihr Lauf ausgelassen hat."@de ;
     obo:IAO_0000112 "ex:check-runs/r9/report/results/4 dmwp:checkOutcome dmwp:CheckNotChecked . Which places lie in Hesse? No answer is expected yet."@en ,
         "ex:check-runs/r9/report/results/4 dmwp:checkOutcome dmwp:CheckNotChecked . Welche Orte liegen in Hessen? Noch keine Antwort wird erwartet."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;

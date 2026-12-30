@@ -251,7 +251,7 @@ async def issue_git_token(
         ProjectId.parse(project_id),
         label=body.label,
         connector_id=None,
-        session=caller.session_id,
+        session=caller.session.id,
     )
     return GitTokenBody(token=issued.token, expires_at=issued.expires_at)
 

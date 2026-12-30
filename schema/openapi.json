@@ -3724,6 +3724,11 @@
             "title": "Exact Items",
             "type": "boolean"
           },
+          "process_checks": {
+            "$ref": "#/components/schemas/ProcessChecks",
+            "default": "as_touched",
+            "description": "Which process graph checks the proposal's run holds. Only the installation may choose another than the default, for its load of the library it ships."
+          },
           "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"}
         },
         "required": ["title", "edits"],
@@ -17029,6 +17034,12 @@
         "title": "ProcessCheckReportBody",
         "type": "object"
       },
+      "ProcessChecks": {
+        "description": "Which process checks a proposal's run holds. Any but the default is only for the\ninstallation's load of the library it ships (ADR-0037, amendment 4).",
+        "enum": ["as_touched", "omitted", "always"],
+        "title": "ProcessChecks",
+        "type": "string"
+      },
       "ProcessDefinitionBody": {
         "discriminator": {
           "mapping": {
@@ -20430,6 +20441,11 @@
             ],
             "title": "Last Decision At"
           },
+          "process_graph_not_checked": {
+            "description": "Whether the head's check run left the process graph out; its status covers only what ran.",
+            "title": "Process Graph Not Checked",
+            "type": "boolean"
+          },
           "review_subject": {
             "anyOf": [
               {"$ref": "#/components/schemas/ReviewSubjectBody"},
@@ -20445,6 +20461,7 @@
           "touched_count",
           "uncovered_count",
           "check_status",
+          "process_graph_not_checked",
           "conflict_counts",
           "caller_approved_head",
           "last_decision_at"

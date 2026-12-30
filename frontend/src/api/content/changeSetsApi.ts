@@ -86,6 +86,7 @@ export function proposeItemEdits(
       description: "",
       edits: [...edits],
       exact_items: false,
+      process_checks: "as_touched",
       client_key: retryKey ?? null,
     } satisfies ApiSchema<"ChangeSetProposalBody">),
     decodeResponse: readProposalOutcome,

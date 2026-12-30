@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from dmw.content.public.project import ProcessChecks
 from dmw.seeding.change_set_history import ChangeSetHistory
 from dmw.seeding.change_set_replay import ChangeSetReplay, replay_change_set
 from dmw.seeding.document_versions import documents_of
@@ -72,14 +73,24 @@ def replay_history(  # noqa: PLR0913 - the history, where, and what it replays a
     *,
     retired: frozenset[str] = frozenset(),
     recorded: RecordedVersions | None = None,
+    last_version: str | None = None,
 ) -> SavedRunReport:
     """Replay a history's change sets in order, as their curators merged them. A recorded
     replace of an item the seed retires (`retired`) that the project no longer holds is left
     out: the project removed it, and a removed item comes back only as draft or active.
     Each is replayed only on the versions the seed's histories (`recorded`, this one alone
     by default) recorded before it; one the project is past is left out and named in the
-    report, and one over versions no history records stops the load (history_versions.py)."""
+    report, and one over versions no history records stops the load (history_versions.py).
+    With `last_version`, the recorded change set the seed's histories end with, the process
+    graph is checked at that one and at none before it."""
     versions = recorded if recorded is not None else RecordedVersions.of((history,))
+
+    def process_checks(change_set: ReplayedChangeSet) -> ProcessChecks:
+        if last_version is None:
+            return ProcessChecks.AS_TOUCHED
+        is_last = change_set.recorded_change_set_id == last_version
+        return ProcessChecks.ALWAYS if is_last else ProcessChecks.OMITTED
+
     replays = [
         replay_change_set(
             api,
@@ -87,6 +98,7 @@ def replay_history(  # noqa: PLR0913 - the history, where, and what it replays a
             _without_removed(api, project_id, change_set, retired),
             pins,
             recorded=versions,
+            process_checks=process_checks(change_set),
         )
         for change_set in history.change_sets
     ]

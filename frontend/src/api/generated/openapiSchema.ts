@@ -8360,6 +8360,11 @@ export interface components {
              * @default false
              */
             exact_items: boolean;
+            /**
+             * @description Which process graph checks the proposal's run holds. Only the installation may choose another than the default, for its load of the library it ships.
+             * @default as_touched
+             */
+            process_checks: components["schemas"]["ProcessChecks"];
             /** Title */
             title: string;
         };
@@ -16746,6 +16751,13 @@ export interface components {
             results: components["schemas"]["CheckResultBody"][];
             status: components["schemas"]["CheckStatus"];
         };
+        /**
+         * ProcessChecks
+         * @description Which process checks a proposal's run holds. Any but the default is only for the
+         *     installation's load of the library it ships (ADR-0037, amendment 4).
+         * @enum {string}
+         */
+        ProcessChecks: "as_touched" | "omitted" | "always";
         ProcessDefinitionBody: components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"] | components["schemas"]["ToolContent"] | components["schemas"]["SkillContent"] | components["schemas"]["ArtifactContent"] | components["schemas"]["CapabilityOverridesContent"];
         /**
          * ProcessGraphVariant
@@ -18981,6 +18993,11 @@ export interface components {
             head: string;
             /** Last Decision At */
             last_decision_at: string | null;
+            /**
+             * Process Graph Not Checked
+             * @description Whether the head's check run left the process graph out; its status covers only what ran.
+             */
+            process_graph_not_checked: boolean;
             review_subject?: components["schemas"]["ReviewSubjectBody"] | null;
             /** Touched Count */
             touched_count: number;

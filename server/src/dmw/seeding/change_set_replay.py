@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.public.project import read_item_file
+from dmw.content.public.project import ProcessChecks, read_item_file
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import VersionRef
@@ -52,13 +52,14 @@ class ChangeSetReplay:
     recorded versions (history_versions.py), so it was not replayed."""
 
 
-def replay_change_set(
+def replay_change_set(  # noqa: PLR0913 - the change set, where, and what it replays against
     api: DmwApiClient,
     project_id: str,
     change_set: ReplayedChangeSet,
     pins: ProjectPins | None = None,
     *,
     recorded: RecordedVersions | None = None,
+    process_checks: ProcessChecks = ProcessChecks.AS_TOUCHED,
 ) -> ChangeSetReplay:
     """The change set that replays `change_set` in the project. Each revision is a keyed
     write, so the replay's own record says how far it got: an unfinished replay resumes
@@ -66,7 +67,8 @@ def replay_change_set(
     With `recorded`, the versions its change set history records, it records a past state of
     the project's items (a history), not a run on its current items (a saved run): one the
     project has no replay of is replayed only on the versions it was recorded on, never over
-    later ones (history_versions.py)."""
+    later ones (history_versions.py). `process_checks`: which ones the run of its proposal
+    holds; a later revision, and a replay already open, get the default."""
     historical = recorded is not None
     existing = _existing_replay(api, project_id, change_set, historical=historical)
     if existing is not None:
@@ -84,7 +86,9 @@ def replay_change_set(
     # ones do: the replay opens with the first that writes, which no empty change set does.
     first = next((index for index, items in enumerate(revisions) if items), 0)
     if historical:
-        opened = _first_change(api, project_id, change_set, revisions, first)
+        opened = _first_change(
+            api, project_id, change_set, revisions, first, process_checks=process_checks
+        )
         if opened is None:
             return ChangeSetReplay(change_set_id=None, made=0)
         first, proposed = opened
@@ -133,12 +137,14 @@ def _existing_replay(
     return None
 
 
-def _first_change(
+def _first_change(  # noqa: PLR0913 - the replay's first write and its checks
     api: DmwApiClient,
     project_id: str,
     change_set: ReplayedChangeSet,
     revisions: list[tuple[ReplayedItem, ...]],
     first: int,
+    *,
+    process_checks: ProcessChecks,
 ) -> tuple[int, ChangeSetHead] | None:
     """The first revision of a history's change set, from `first`, that changes the project,
     with the replay it opened; `None` if its head holds every version they record. The head
@@ -151,7 +157,12 @@ def _first_change(
             continue
         edits = [_edit(api, project_id, item) for item in revisions[index]]
         proposed = api.propose_unless_unchanged(
-            project_id, change_set.replay_title, edits, client_key=keys[index], exact_items=True
+            project_id,
+            change_set.replay_title,
+            edits,
+            client_key=keys[index],
+            exact_items=True,
+            process_checks=process_checks,
         )
         if proposed is not None:
             return index, proposed

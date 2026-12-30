@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Final, final
 
-from dmw.kernel.checks import CheckStatus, overall_status
+from dmw.kernel.checks import CheckKind, CheckReport, CheckResult, CheckStatus, overall_status
 from dmw.kernel.ids import TypedIdentifier
 
 if TYPE_CHECKING:
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     )
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.versioning.ports import FileChangeKind
-    from dmw.kernel.checks import CheckReport, CheckResult, InferenceMode
+    from dmw.kernel.checks import InferenceMode
     from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId
     from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
@@ -165,6 +165,28 @@ class ChangeSetDiff:
     items: tuple[ItemDiff, ...]
 
 
+_PROCESS_RUN_CHECK_ID: Final = "process:run"
+PROCESS_GRAPH_NOT_CHECKED: Final = CheckReport(
+    engine="none",
+    asserted_triple_count=0,
+    inferred_triple_count=None,
+    results=(
+        CheckResult(
+            check_id=_PROCESS_RUN_CHECK_ID,
+            kind=CheckKind.RUN,
+            status=CheckStatus.NOT_CHECKED,
+            title="Process graph",
+            summary="This load did not check the process graph of this version.",
+            cannot_run_reason=None,
+            findings=(),
+            finding_count=0,
+            solution_count=None,
+        ),
+    ),
+)
+"""The process report of a run that left the process graph's checks out (PRV-197)."""
+
+
 @dataclass(frozen=True, slots=True)
 class CheckRun:
     """One check report, for exactly one change-set head (invariant 9)."""
@@ -189,6 +211,16 @@ class CheckRun:
     @property
     def status(self) -> CheckStatus:
         return overall_status(result.status for result in self.results)
+
+    @property
+    def process_graph_not_checked(self) -> bool:
+        """Whether this run left the process graph's checks out, which `status` doesn't say."""
+        return self.process_report is not None and any(
+            result.check_id == _PROCESS_RUN_CHECK_ID
+            and result.kind is CheckKind.RUN
+            and result.status is CheckStatus.NOT_CHECKED
+            for result in self.process_report.results
+        )
 
 
 @dataclass(frozen=True, slots=True)
